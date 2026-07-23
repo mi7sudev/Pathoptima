@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Landmark, FileCheck, Layers, Clock, Map, ShieldCheck, Compass, BookOpen,
-  CheckCircle2, XCircle, Info, ScrollText, Award, Search, ChevronDown,
+  CheckCircle2, XCircle, Info, ScrollText, Award, Search, ChevronDown, Cpu,
+  GitBranch, Scale,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -348,6 +349,87 @@ export function StudentChedCompliance() {
                 <span className="leading-relaxed">{g}</span>
               </div>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Methodology — how the CHED-aligned scoring works, with citations */}
+      <Card className="glass border-border card-shadow">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Scale className="w-4 h-4 text-primary" /> Methodology &amp; CHED Citations
+          </CardTitle>
+          <p className="text-xs text-muted-foreground mt-1">
+            PathOptima does not use a CHED-published algorithm — CHED publishes frameworks and policies,
+            not a scoring formula. Instead, every scoring component below is derived from and cited to a
+            specific CHED instrument, then blended with our ML model for personalization.
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {[
+            {
+              icon: Compass,
+              title: "Track Alignment Score",
+              weight: "30% of final confidence",
+              body: "Determines whether the student's SHS track/strand is recognized by CHED as aligned with the program. Direct match = 100%, strand-level/partial match = 65%, no alignment = 30%.",
+              cite: "DepEd Order No. 36, s. 2016 (SHS tracks & strands) + CHED per-program admission guidelines in each program's CMO.",
+            },
+            {
+              icon: BookOpen,
+              title: "Subject Compliance Check",
+              weight: "Adjusts final confidence ±5%",
+              body: "For each CHED-related subject, the student's grade is checked against a benchmark of ≥ 80 (typical CHED-aligned admission expectation). Each met subject boosts the score; each unmet subject lowers it.",
+              cite: "Program-specific CMOs (e.g. CMO No. 25, s. 2015 for BSCS) define related subjects; benchmark derived from typical HEI admission standards under CHED PSGs.",
+            },
+            {
+              icon: Layers,
+              title: "PQF Level Confirmation",
+              weight: "Pass/fail floor",
+              body: "Confirms the recommended program is a CHED-recognized baccalaureate at Philippine Qualifications Framework Level 6. Programs not at Level 6 are flagged, not scored.",
+              cite: "CMO No. 23, s. 2016 — Policies and Standards for the Philippine Qualifications Framework (PQF).",
+            },
+            {
+              icon: Cpu,
+              title: "ML Decision Tree (Personalization Layer)",
+              weight: "70% of final confidence",
+              body: "A decision-tree model trained on SHS academic records maps a student's subject strengths to programs. This layer is PathOptima's own — CHED does not prescribe a matching model. It is blended with the CHED track-alignment score to produce the final confidence.",
+              cite: "Not CHED-derived. Trained on PathOptima's dataset; weights and splits are auditable in the Prediction Model page.",
+            },
+            {
+              icon: GitBranch,
+              title: "Final Confidence Blend",
+              weight: "Output",
+              body: "Final confidence = (ML confidence × 0.70) + (CHED track alignment × 0.30), then nudged ±5% by subject compliance. This weighting is a PathOptima design decision favoring personalization while keeping CHED alignment meaningful.",
+              cite: "PathOptima design — documented in src/lib/ml/service.ts. Weighting can be tuned by administrators.",
+            },
+          ].map((row, i) => (
+            <div key={i} className="flex items-start gap-3 p-3.5 rounded-lg border border-border bg-secondary/60">
+              <div className="icon-tile icon-tile-neutral h-8 w-8 shrink-0">
+                <row.icon className="h-4 w-4" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-1">
+                  <span className="font-semibold text-sm">{row.title}</span>
+                  <Badge variant="outline" className="status-neutral text-[0.625rem] font-normal">{row.weight}</Badge>
+                </div>
+                <p className="text-xs text-foreground/80 leading-relaxed mb-1.5">{row.body}</p>
+                <p className="text-[0.6875rem] text-muted-foreground leading-relaxed flex items-start gap-1.5">
+                  <FileCheck className="w-3 h-3 shrink-0 mt-0.5" />
+                  <span><span className="font-medium">CHED basis:</span> {row.cite}</span>
+                </p>
+              </div>
+            </div>
+          ))}
+
+          {/* Transparency note */}
+          <div className="flex items-start gap-2 p-3 rounded-lg bg-card border border-border text-xs text-muted-foreground leading-relaxed">
+            <Info className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+            <span>
+              CHED does not publish an official student-to-program matching algorithm. The methodology above
+              operationalizes CHED's frameworks (PQF, OBE, per-program PSGs, SHS track mapping) into a transparent,
+              auditable scoring system. All CHED-derived rules are citeable to a specific CMO; the ML layer is
+              clearly labeled as PathOptima's own and is tunable by administrators.
+            </span>
           </div>
         </CardContent>
       </Card>

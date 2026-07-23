@@ -29,6 +29,11 @@ import {
   computeChedTrackAlignment,
   CHED_GENERAL_GUIDELINES,
 } from "./ched-data";
+import {
+  runChedAlgorithm,
+  type ChedAlgorithmResult,
+  type StageResult,
+} from "./ched-algorithm";
 
 // In-memory model store (singleton per server process)
 let currentModel: TrainedModel | null = null;
@@ -91,6 +96,13 @@ export type Recommendation = {
     complianceStatus: "Fully Compliant" | "Partially Compliant" | "Non-Compliant";
     summary: string;
   };
+  /**
+   * Formal CHED-derived algorithm result. 5-stage scoring methodology
+   * (Track-Strand Eligibility, OBE Readiness, PQF Rigor, Subject
+   * Compliance, Curriculum Coherence) — each stage mapped to a specific
+   * CHED issuance. See `ched-algorithm.ts` for the full methodology.
+   */
+  chedAlgorithm: ChedAlgorithmResult;
 };
 
 /** Ensure model is loaded; train if needed */
@@ -164,7 +176,11 @@ export async function generateRecommendation(
   const mlConfidence = best?.confidence || 0.5;
   const info = getProgramInfo(program);
 
-  // ---- CHED alignment layer ----
+  // ---- Formal CHED-derived algorithm (5 stages, CMO-referenced) ----
+  // See src/lib/ml/ched-algorithm.ts for the full methodology.
+  const chedAlgorithm = runChedAlgorithm(input, program);
+
+  // ---- CHED alignment layer (legacy summary fields, kept for UI compat) ----
   const chedInfo = getChedInfo(program);
   const trackAlignment = computeChedTrackAlignment(input.track, program);
 
@@ -221,14 +237,21 @@ export async function generateRecommendation(
       ? "Partially Compliant"
       : "Non-Compliant";
 
-  // Blend ML confidence with CHED track alignment to produce final confidence.
-  // CHED track mismatch penalizes the recommendation; alignment boosts it.
-  const chedWeight = 0.3;
+  // Blend ML confidence with the formal CHED-derived algorithm score.
+  // The CHED algorithm produces a 0-100 score across 5 CMO-referenced
+  // stages (track eligibility, OBE readiness, PQF rigor, subject
+  // compliance, curriculum coherence). We use it as the policy layer
+  // on top of the statistical ML layer.
+  const chedWeight = 0.4; // CHED framework carries 40% of final confidence
+  const chedScoreFrac = chedAlgorithm.overallScore / 100;
   let blendedConfidence =
     mlConfidence * (1 - chedWeight) +
-    (trackAlignment.score / 100) * chedWeight;
-  // Further nudge by subject compliance
-  blendedConfidence = blendedConfidence * 0.8 + (subjectMetRatio) * 0.2;
+    chedScoreFrac * chedWeight;
+  // Apply a hard penalty when CHED stage 1 (eligibility gate) fails —
+  // the student's track is NOT in CHED's aligned-track list.
+  if (!chedAlgorithm.stages[0].passed) {
+    blendedConfidence *= 0.7;
+  }
   blendedConfidence = Math.max(0, Math.min(1, blendedConfidence));
   const confidence = blendedConfidence;
 
@@ -236,11 +259,13 @@ export async function generateRecommendation(
   const chedSummary = (() => {
     const parts: string[] = [];
     parts.push(
-      `Per CHED guidelines, your ${input.track} track is ${trackAlignment.status.toLowerCase()} with ${program} (${trackAlignment.score}% track alignment).`
+      `Per the PathOptima CHED-Aligned Methodology ${chedAlgorithm.version}, ${program} scores ${chedAlgorithm.overallScore}/100 across 5 CHED-framework stages (${chedAlgorithm.eligibility}).`
     );
-    const metCount = subjectCompliance.filter((s) => s.met).length;
     parts.push(
-      `${metCount} of ${subjectCompliance.length} CHED-related subjects meet the benchmark (≥${chedBenchmark}).`
+      `Stage 1 (Track-Strand Eligibility, DepEd DO 36 s.2016): ${chedAlgorithm.stages[0].score}/100 — ${trackAlignment.status}.`
+    );
+    parts.push(
+      `Stage 4 (Subject Compliance, ${chedInfo.cmo}): ${chedAlgorithm.stages[3].score}/100.`
     );
     parts.push(`Overall CHED compliance: ${overallCompliance}% — ${complianceStatus}.`);
     return parts.join(" ");
@@ -396,6 +421,7 @@ export async function generateRecommendation(
       complianceStatus,
       summary: chedSummary,
     },
+    chedAlgorithm,
   };
 }
 

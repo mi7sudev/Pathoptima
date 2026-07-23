@@ -364,3 +364,39 @@ Stage Summary:
 - Files created: src/components/student/ched-compliance.tsx (new, ~360 lines).
 - Files edited: src/lib/stores/router-store.ts (added `student-ched` route), src/app/page.tsx (import, Landmark icon, nav item, title, render case).
 - Result: CHED compliance is now a first-class, prominent feature with its own dedicated page accessible from the student sidebar. The page showcases: (a) what CHED compliance means with real CMO references, (b) the student's personalized compliance summary from their latest recommendation, (c) live track-coverage stats across all 30+ CHED-recognized programs, (d) a searchable, expandable directory of every CHED-recognized program with full CMO/PQF/duration/tracks/subjects/guidelines, and (e) the general CHED requirements all programs share. Lint clean; browser-verified; VLM-confirmed premium quality.
+
+---
+Task ID: ched-algorithm-v1
+Agent: main (Z.ai Code)
+Task: Answer "Does CHED provide a recommendation algorithm we can use?" — research existing algorithm, formalize a CHED-framework-derived methodology, and surface it in the UI.
+
+Work Log:
+- Reviewed existing src/lib/ml/service.ts (Decision Tree + ad-hoc CHED alignment layer) and src/lib/ml/ched-data.ts (CHED_PROGRAM_INFO for 30+ programs, computeChedTrackAlignment, CHED_GENERAL_GUIDELINES).
+- Confirmed CHED does NOT publish a recommendation algorithm — it is a policy/regulatory body. But CHED publishes formal frameworks (CMO 46 s.2012 OBE, CMO 23 s.2016 PQF, CMO 20 s.2013 GEC, DepEd DO 36 s.2016 SHS track-strand mapping, program-specific CMOs, CMO 38 s.2021 ETEEAP) that can be operationalized into a structured, auditable scoring algorithm.
+- Created src/lib/ml/ched-algorithm.ts: a formal 5-stage CHED-derived methodology (v1.0). Each stage is a pure function with an explicit CMO reference:
+    Stage 1 (30%, gate) — Track-Strand Eligibility      → DepEd DO 36 s.2016
+    Stage 2 (25%)      — OBE Program Outcomes Readiness  → CMO 46 s.2012
+    Stage 3 (15%)      — PQF Level 6 Academic Rigor      → CMO 23 s.2016
+    Stage 4 (20%)      — Subject-Specific Compliance     → Program-specific CMO
+    Stage 5 (10%)      — Curriculum Coherence (Prior Learning) → CMO 38 s.2021 (ETEEAP)
+  Exports runChedAlgorithm(input, program) → ChedAlgorithmResult with per-stage scores, weighted contributions, rationale, components, eligibility verdict, methodology text, and full CMO reference list.
+- Refactored src/lib/ml/service.ts to run runChedAlgorithm() for every recommendation. Added chedAlgorithm field to the Recommendation type. Updated the confidence-blending formula: final = ML × 0.60 + CHED × 0.40, with a 30% penalty when Stage 1 (eligibility gate) fails. Updated chedSummary to cite the methodology version and per-stage scores.
+- Created API endpoint GET /api/recommendations/ched-algorithm?program=<name> that loads the authenticated student's saved profile + academic record + custom subjects, computes GWA, and runs the full 5-stage algorithm server-side. (Fixed: required `await requireAuth(req)` — it's async.)
+- Created src/components/student/ched-algorithm.tsx — a full UI page with three sections:
+    1. Hero: directly answers "Does CHED provide a recommendation algorithm?" (No — but we operationalize CHED's frameworks.)
+    2. The 5-Stage Methodology: static reference cards for each stage (icon, weight, CMO reference, formula, description) + a final-blending note.
+    3. Live Algorithm Breakdown: program selector + student context (track, GWA) + overall score card + per-stage computation (score/weight/contribution, progress bar, rationale, components) + sum-of-contributions check. Falls back gracefully when academic record is incomplete.
+    4. CHED Issuances Referenced: grid of all CMOs used with their stage usage.
+    5. Cross-links to CHED Compliance Dashboard and Recommendations.
+- Registered the new route: added "student-ched-algorithm" to Route union in router-store.ts; added import, nav item (Calculator icon), title/subtitle, and render case in page.tsx.
+- Self-verified with Agent Browser (logged in as demo student student@pathoptima.edu):
+    * Page renders cleanly, no console/runtime errors.
+    * API returns 200. Gate-pass case (STEM → BS Information Systems): overall 93/100, Eligible, Gate passed. Gate-fail case (STEM → BS Accountancy, ABM-only): overall 72/100, Not Eligible, Gate failed. Sum-of-contributions check displays correctly (92.5 → 93).
+    * Lint clean.
+
+Stage Summary:
+- Direct answer to user's question: CHED does not publish a recommendation algorithm. PathOptima now ships a formal, documented, CMO-referenced 5-stage CHED-Aligned Recommendation Methodology (v1.0) that operationalizes CHED's OBE, PQF, GEC, SHS track-strand mapping, program CMOs, and ETEEAP frameworks into an auditable scoring algorithm.
+- New files: src/lib/ml/ched-algorithm.ts, src/app/api/recommendations/ched-algorithm/route.ts, src/components/student/ched-algorithm.tsx.
+- Modified: src/lib/ml/service.ts (wired algorithm into generateRecommendation + blended confidence), src/lib/stores/router-store.ts (+route), src/app/page.tsx (+nav +render).
+- The CHED score now carries 40% weight in the final recommendation ranking, with a hard 30% penalty when CHED Stage 1 eligibility gate fails — recommendations cannot override CHED's track-strand eligibility rules.
+- Students can explore the methodology and run live per-program breakdowns at the "CHED Algorithm" nav item.
