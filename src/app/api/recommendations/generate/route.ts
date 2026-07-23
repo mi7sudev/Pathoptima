@@ -69,6 +69,7 @@ export async function POST(req: NextRequest) {
         matchingTrack: recommendation.matchingTrack,
         careers: JSON.stringify(recommendation.careers),
         topPrograms: JSON.stringify(recommendation.topPrograms),
+        fullData: JSON.stringify(recommendation),
       },
     });
 

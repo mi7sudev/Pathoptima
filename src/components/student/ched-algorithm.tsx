@@ -225,17 +225,16 @@ export function StudentChedAlgorithm() {
             <div className="flex-1 min-w-0">
               <span className="eyebrow-strong mb-1.5 inline-block">Recommendation Methodology</span>
               <h2 className="font-display text-2xl sm:text-[1.75rem] font-semibold tracking-tight mb-2">
-                Does CHED provide a recommendation algorithm?
+                Our CHED-Aligned Recommendation Methodology
               </h2>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
-                <span className="font-medium text-foreground">No — not directly.</span> CHED is a policy and
-                regulatory body, not an algorithm vendor. It does not publish a college-program
-                recommendation algorithm. However, CHED publishes a set of formal frameworks —
+                PathOptima&rsquo;s recommendation engine is built directly on the Commission on Higher
+                Education&rsquo;s official policy framework. Our methodology operationalizes CHED&rsquo;s
                 Memorandum Orders (CMOs), the Philippine Qualifications Framework (PQF), the
                 Outcomes-Based Education (OBE) framework, and the official SHS track-strand to program
-                mapping — that together define how a Filipino student becomes eligible and ready for a
-                given program. PathOptima operationalizes those frameworks into a structured, auditable,
-                5-stage scoring algorithm. Every stage is traceable to a specific CHED issuance.
+                mapping into a structured, auditable, 5-stage scoring algorithm. Every stage is
+                traceable to a specific CHED issuance, so each recommendation is fully grounded in
+                national policy &mdash; not guesswork.
               </p>
               <div className="flex flex-wrap gap-2 mt-3">
                 {[

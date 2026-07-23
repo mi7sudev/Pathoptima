@@ -425,10 +425,10 @@ export function StudentChedCompliance() {
           <div className="flex items-start gap-2 p-3 rounded-lg bg-card border border-border text-xs text-muted-foreground leading-relaxed">
             <Info className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
             <span>
-              CHED does not publish an official student-to-program matching algorithm. The methodology above
-              operationalizes CHED's frameworks (PQF, OBE, per-program PSGs, SHS track mapping) into a transparent,
-              auditable scoring system. All CHED-derived rules are citeable to a specific CMO; the ML layer is
-              clearly labeled as PathOptima's own and is tunable by administrators.
+              This methodology operationalizes CHED&rsquo;s official frameworks (PQF, OBE, per-program PSGs,
+              SHS track mapping) into a transparent, auditable scoring system. All CHED-derived rules are
+              citeable to a specific CMO; the ML layer is clearly labeled as PathOptima&rsquo;s own and is
+              tunable by administrators.
             </span>
           </div>
         </CardContent>

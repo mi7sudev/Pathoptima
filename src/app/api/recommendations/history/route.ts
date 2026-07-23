@@ -21,6 +21,7 @@ export async function GET(req: NextRequest) {
     weaknesses: JSON.parse(r.weaknesses),
     careers: JSON.parse(r.careers),
     topPrograms: JSON.parse(r.topPrograms),
+    fullData: r.fullData ? JSON.parse(r.fullData) : null,
   }));
 
   return successResponse({ recommendations: parsed });

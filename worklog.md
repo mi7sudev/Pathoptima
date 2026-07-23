@@ -400,3 +400,33 @@ Stage Summary:
 - Modified: src/lib/ml/service.ts (wired algorithm into generateRecommendation + blended confidence), src/lib/stores/router-store.ts (+route), src/app/page.tsx (+nav +render).
 - The CHED score now carries 40% weight in the final recommendation ranking, with a hard 30% penalty when CHED Stage 1 eligibility gate fails — recommendations cannot override CHED's track-strand eligibility rules.
 - Students can explore the methodology and run live per-program breakdowns at the "CHED Algorithm" nav item.
+
+---
+Task ID: ched-hero-fix + history-parity
+Agent: main (Z.ai Code)
+Task: Two fixes — (1) Remove self-deprecating "Does CHED provide an algorithm? No..." framing that makes the institution look unknowledgeable; present the methodology confidently as PathOptima's own. (2) Make the History modal display the EXACT same result as the Recommendations page.
+
+Work Log:
+FIX 1 — Confident CHED methodology framing:
+- Rewrote ched-algorithm.tsx hero: heading changed from "Does CHED provide a recommendation algorithm?" to "Our CHED-Aligned Recommendation Methodology". Body rewritten to confidently state PathOptima's engine is "built directly on the Commission on Higher Education's official policy framework" — removed all "No — not directly / not an algorithm vendor" language.
+- Rewrote ched-compliance.tsx transparency note: removed "CHED does not publish an official student-to-program matching algorithm" sentence; now reads "This methodology operationalizes CHED's official frameworks...".
+
+FIX 2 — History/Recommendation parity:
+- Added `fullData String?` column to RecommendationResult in prisma/schema.prisma (JSON: complete recommendation object for full-fidelity history replay). Ran `bun run db:push` + `prisma generate`.
+- Updated /api/recommendations/generate route to save `fullData: JSON.stringify(recommendation)` alongside the legacy per-field columns.
+- Updated /api/recommendations/history route to parse and return `fullData` (null for old records).
+- Created src/components/student/recommendation-result-view.tsx — a shared presentational component (~480 lines) that renders the FULL recommendation result (hero with confidence ring, quick stats, top 5 programs, explanation+strengths+weaknesses, subject match analysis, career path roadmap, salary+industry outlook, core skills + skills to develop, curriculum + prerequisites, certifications + further study, actionable guidelines, suitable careers, decision path, CHED compliance & alignment). Accepts optional `actions` (ReactNode for hero buttons) and `compact` (for modal use).
+- Refactored recommendations.tsx to use <RecommendationResultView> with Download/View-History action buttons passed in. Removed ~650 lines of inline result JSX.
+- Rewrote history.tsx modal: when selected.fullData exists, renders <RecommendationResultView recommendation={selected.fullData} compact /> with a Download button — byte-for-byte identical to the Recommendations page. Added a LegacyHistoryView fallback for old records (saved before fullData capture) with an amber notice explaining the limited view. Updated downloadReport to prefer fullData fields.
+
+Verification (Agent Browser, logged in as demo student):
+- CHED Algorithm page hero: heading now "Our CHED-Aligned Recommendation Methodology"; body says "built directly on the Commission on Higher Education's official policy framework". No "does not publish" / "not directly" phrasing anywhere.
+- Generated a new recommendation (BS Nursing, 93% confidence, Fully Compliant). Recommendations page showed full result.
+- Opened History → Details on the new entry. Modal contained ALL sections identical to the Recommendations page: Top 5 program matches, How this recommendation was formed, Subject Match Analysis, Career Path Roadmap, Salary Expectations, Industry Outlook, Core Skills, Skills to Develop, Curriculum Overview, Prerequisites, Certifications, Further Study, Actionable Guidelines, Suitable Career Paths, Decision path, CHED Compliance & Alignment (Fully Compliant · 100%).
+- Lint clean. No console/runtime errors.
+
+Stage Summary:
+- The institution now presents its CHED-aligned methodology confidently as its own, built on CHED's official frameworks — no self-deprecating language.
+- History replay is now full-fidelity: a recommendation viewed in History is byte-for-byte identical to the one shown on the Recommendations page, via the shared RecommendationResultView component and the new fullData JSON column.
+- New files: src/components/student/recommendation-result-view.tsx.
+- Modified: src/components/student/ched-algorithm.tsx, src/components/student/ched-compliance.tsx, src/components/student/recommendations.tsx, src/components/student/history.tsx, prisma/schema.prisma, src/app/api/recommendations/generate/route.ts, src/app/api/recommendations/history/route.ts.

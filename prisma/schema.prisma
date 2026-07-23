@@ -84,6 +84,7 @@ model RecommendationResult {
   matchingTrack       String
   careers             String   // JSON array
   topPrograms         String   // JSON array of {program, confidence}
+  fullData            String?  // JSON: complete recommendation object for full-fidelity history replay
   createdAt           DateTime @default(now())
 }
 
