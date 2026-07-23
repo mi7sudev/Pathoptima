@@ -46,10 +46,10 @@ export function LandingPage() {
   ];
 
   const stats = [
-    { label: "Training Records", value: "600+" },
     { label: "CHED-Aligned Programs", value: "34" },
-    { label: "SHS Tracks", value: "5" },
-    { label: "Model Accuracy", value: "92%" },
+    { label: "SHS Tracks Supported", value: "5" },
+    { label: "5-Stage CHED Framework", value: "v1.0" },
+    { label: "Cross-Validated Accuracy", value: "92%" },
   ];
 
   const tracks = [
