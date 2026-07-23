@@ -2,7 +2,7 @@
 
 import { ReactNode, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { GraduationCap, LogOut, Bell, Menu, X, ChevronRight, Moon, Sun, User as UserIcon } from "lucide-react";
+import { LogOut, Bell, Menu, X, ChevronRight, Moon, Sun, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -57,8 +57,8 @@ export function DashboardShell({
       <aside className="hidden lg:flex flex-col fixed left-0 top-0 bottom-0 w-64 glass border-r border-border z-40">
         <div className="h-16 flex items-center px-6 border-b border-border">
           <button onClick={() => navigate(isAdmin ? "admin-dashboard" : "student-dashboard")} className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
-              <GraduationCap className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-lg bg-white border border-border flex items-center justify-center overflow-hidden shrink-0">
+              <img src="/logo.png" alt="PathOptima logo" width={32} height={32} className="h-8 w-8 object-contain" />
             </div>
             <div className="leading-none">
               <span className="font-display font-semibold text-[1.05rem] text-foreground tracking-tight">PathOptima</span>
@@ -128,8 +128,8 @@ export function DashboardShell({
             >
               <div className="h-16 flex items-center justify-between px-6 border-b border-border">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
-                    <GraduationCap className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-lg bg-white border border-border flex items-center justify-center overflow-hidden shrink-0">
+                    <img src="/logo.png" alt="PathOptima logo" width={32} height={32} className="h-8 w-8 object-contain" />
                   </div>
                   <div className="leading-none">
                     <span className="font-display font-semibold text-[1.05rem] text-foreground tracking-tight">PathOptima</span>

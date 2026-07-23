@@ -34,6 +34,11 @@ export const metadata: Metadata = {
     "Recommendation System",
   ],
   authors: [{ name: "PathOptima Team" }],
+  icons: {
+    icon: [{ url: "/logo.png", type: "image/png", sizes: "2400x2400" }],
+    shortcut: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({

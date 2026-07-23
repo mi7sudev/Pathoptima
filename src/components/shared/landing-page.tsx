@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { GraduationCap, TrendingUp, Users, Shield, ArrowRight, BarChart3, FileText, BookOpen, Layers } from "lucide-react";
+import { TrendingUp, Users, Shield, ArrowRight, BarChart3, FileText, BookOpen, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -66,9 +66,13 @@ export function LandingPage() {
       <header className="sticky top-0 z-50 topbar-gradient border-b border-white/10 text-white">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-white/15 ring-1 ring-white/25 flex items-center justify-center">
-              <GraduationCap className="w-5 h-5 text-white" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="PathOptima logo"
+              width={36}
+              height={36}
+              className="h-9 w-9 rounded-lg object-contain ring-1 ring-white/25 bg-white/10 p-0.5"
+            />
             <div>
               <span className="font-bold text-lg text-white drop-shadow-sm">PathOptima</span>
             </div>
@@ -262,9 +266,13 @@ export function LandingPage() {
       <footer className="border-t border-border/60 py-8 mt-auto">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm text-muted-foreground">
           <div className="flex items-center justify-center gap-2 mb-2">
-            <div className="w-6 h-6 rounded-md gradient-primary flex items-center justify-center">
-              <GraduationCap className="w-3.5 h-3.5 text-white" />
-            </div>
+            <img
+              src="/logo.png"
+              alt="PathOptima logo"
+              width={24}
+              height={24}
+              className="h-6 w-6 rounded-md object-contain"
+            />
             <span className="font-semibold text-foreground">PathOptima</span>
           </div>
           <p>PathOptima · College Program Guidance for Senior High School</p>
