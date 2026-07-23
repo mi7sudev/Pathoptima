@@ -8,22 +8,22 @@ import { Badge } from "@/components/ui/badge";
 import { apiFetch } from "@/lib/stores/auth-store";
 
 const ACTION_COLORS: Record<string, string> = {
-  REGISTER: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
-  LOGIN: "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
-  LOGOUT: "bg-gray-100 text-gray-700 dark:bg-gray-800/40 dark:text-gray-300",
-  UPDATE_PROFILE: "bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300",
-  UPDATE_ACADEMIC: "bg-purple-100 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300",
-  UPLOAD_TRANSCRIPT: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
-  DELETE_TRANSCRIPT: "bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
-  GENERATE_RECOMMENDATION: "bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300",
-  SUBMIT_SURVEY: "bg-cyan-100 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300",
-  RETRAIN_MODEL: "bg-fuchsia-100 text-fuchsia-700 dark:bg-fuchsia-950/40 dark:text-fuchsia-300",
-  IMPORT_DATASET: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300",
-  CLEAR_DATASET: "bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
-  UPDATE_USER: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
-  DELETE_USER: "bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
-  CREATE_PROGRAM: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
-  DELETE_PROGRAM: "bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
+  REGISTER: "bg-primary/10 text-primary",
+  LOGIN: "bg-secondary text-secondary-foreground",
+  LOGOUT: "bg-secondary text-secondary-foreground",
+  UPDATE_PROFILE: "bg-secondary text-secondary-foreground",
+  UPDATE_ACADEMIC: "bg-secondary text-secondary-foreground",
+  UPLOAD_TRANSCRIPT: "bg-secondary text-secondary-foreground",
+  DELETE_TRANSCRIPT: "bg-destructive/10 text-destructive",
+  GENERATE_RECOMMENDATION: "bg-primary/10 text-primary",
+  SUBMIT_SURVEY: "bg-secondary text-secondary-foreground",
+  RETRAIN_MODEL: "bg-primary/10 text-primary",
+  IMPORT_DATASET: "bg-primary/10 text-primary",
+  CLEAR_DATASET: "bg-destructive/10 text-destructive",
+  UPDATE_USER: "bg-secondary text-secondary-foreground",
+  DELETE_USER: "bg-destructive/10 text-destructive",
+  CREATE_PROGRAM: "bg-primary/10 text-primary",
+  DELETE_PROGRAM: "bg-destructive/10 text-destructive",
 };
 
 export function AdminLogs() {
@@ -48,10 +48,10 @@ export function AdminLogs() {
         <p className="text-sm text-muted-foreground">{logs.length} recent activities</p>
       </div>
 
-      <Card className="glass border-white/30 card-shadow">
+      <Card className="glass border-border card-shadow">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
-            <ScrollText className="w-4 h-4 text-purple-500" /> System Activity
+            <ScrollText className="w-4 h-4 text-primary" /> System Activity
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -62,14 +62,14 @@ export function AdminLogs() {
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: Math.min(i * 0.01, 0.5) }}
-                className="flex items-start gap-3 p-3 rounded-lg glass border-white/20"
+                className="flex items-start gap-3 p-3 rounded-lg glass border-border"
               >
-                <div className="w-9 h-9 rounded-lg bg-muted/40 flex items-center justify-center shrink-0">
-                  <Activity className="w-4 h-4 text-purple-500" />
+                <div className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center shrink-0">
+                  <Activity className="w-4 h-4 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Badge variant="secondary" className={`text-xs ${ACTION_COLORS[log.action] || "bg-gray-100 text-gray-700"}`}>
+                    <Badge variant="secondary" className={`text-xs ${ACTION_COLORS[log.action] || "bg-secondary text-secondary-foreground"}`}>
                       {log.action}
                     </Badge>
                     {log.user && (

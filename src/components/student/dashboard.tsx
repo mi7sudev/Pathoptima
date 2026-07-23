@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { GraduationCap, FileText, Brain, TrendingUp, Award, BookOpen, Bell, Sparkles, ArrowRight, CheckCircle2, AlertCircle, Clock } from "lucide-react";
+import { GraduationCap, FileText, Brain, Award, BookOpen, Bell, ArrowRight, CheckCircle2, AlertCircle, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -60,17 +60,17 @@ export function StudentDashboard() {
     : [];
 
   const stats = [
-    { label: "Profile Completion", value: `${completion}%`, icon: Award, color: "from-violet-500 to-purple-600" },
-    { label: "Recommendations", value: data?.recommendations?.length || 0, icon: Brain, color: "from-blue-500 to-indigo-600" },
-    { label: "Transcript Status", value: "Ready", icon: FileText, color: "from-emerald-500 to-teal-600" },
-    { label: "Notifications", value: data?.unread || 0, icon: Bell, color: "from-pink-500 to-rose-600" },
+    { label: "Profile Completion", value: `${completion}%`, icon: Award },
+    { label: "Recommendations", value: data?.recommendations?.length || 0, icon: Brain },
+    { label: "Transcript Status", value: "Ready", icon: FileText },
+    { label: "Notifications", value: data?.unread || 0, icon: Bell },
   ];
 
   if (loading) {
     return (
       <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
-          <Card key={i} className="glass border-white/30">
+          <Card key={i} className="glass border-border">
             <CardContent className="p-6 h-32 animate-pulse bg-muted/30" />
           </Card>
         ))}
@@ -82,14 +82,11 @@ export function StudentDashboard() {
     <div className="space-y-6">
       {/* Welcome Card */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <Card className="glass-strong border-purple-200/40 card-shadow-lg overflow-hidden relative">
-          <div className="absolute inset-0 gradient-bg opacity-40" />
-          <CardContent className="p-6 sm:p-8 relative z-10">
+        <Card className="glass-strong border-border card-shadow-lg overflow-hidden relative">
+          <CardContent className="p-6 sm:p-8 relative">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <Badge className="mb-2 glass border-purple-300/40 text-purple-700 dark:text-purple-300">
-                  <Sparkles className="w-3 h-3 mr-1" /> Student Dashboard
-                </Badge>
+                <span className="eyebrow mb-2 inline-block text-muted-foreground">Overview</span>
                 <h2 className="text-2xl sm:text-3xl font-bold mb-1">
                   Welcome back, <span className="gradient-text">{user?.fullname?.split(" ")[0]}</span>!
                 </h2>
@@ -98,10 +95,10 @@ export function StudentDashboard() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <Button onClick={() => navigate("student-recommendations")} className="gradient-primary text-white hover:opacity-90">
+                <Button onClick={() => navigate("student-recommendations")} className="bg-primary text-primary-foreground hover:bg-primary/90">
                   <Brain className="w-4 h-4 mr-2" /> Get Recommendation
                 </Button>
-                <Button variant="outline" onClick={() => navigate("student-survey")} className="glass border-purple-300/40">
+                <Button variant="outline" onClick={() => navigate("student-survey")} className="border-border bg-card hover:bg-secondary">
                   Take Survey
                 </Button>
               </div>
@@ -114,15 +111,15 @@ export function StudentDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat, i) => (
           <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-            <Card className="glass border-white/30 card-shadow hover:card-shadow-lg transition-all">
+            <Card className="glass border-border card-shadow hover:card-shadow-lg transition-all">
               <CardContent className="p-5">
                 <div className="flex items-start justify-between">
                   <div>
                     <div className="text-xs text-muted-foreground mb-1">{stat.label}</div>
                     <div className="text-2xl font-bold">{stat.value}</div>
                   </div>
-                  <div className={`w-9 h-9 rounded-lg bg-gradient-to-br ${stat.color} flex items-center justify-center`}>
-                    <stat.icon className="w-4 h-4 text-white" />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <stat.icon className="h-4 w-4" />
                   </div>
                 </div>
               </CardContent>
@@ -133,10 +130,10 @@ export function StudentDashboard() {
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Profile completion */}
-        <Card className="glass border-white/30 card-shadow">
+        <Card className="glass border-border card-shadow">
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Award className="w-4 h-4 text-purple-500" /> Profile Completion
+              <Award className="w-4 h-4 text-primary" /> Profile Completion
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -161,17 +158,17 @@ export function StudentDashboard() {
                 <AlertCircle className="w-4 h-4 text-amber-500" />
               </div>
             </div>
-            <Button variant="outline" size="sm" className="w-full glass border-purple-300/40" onClick={() => navigate("student-profile")}>
+            <Button variant="outline" size="sm" className="w-full border-border bg-card hover:bg-secondary" onClick={() => navigate("student-profile")}>
               Complete Profile <ArrowRight className="w-3 h-3 ml-1" />
             </Button>
           </CardContent>
         </Card>
 
         {/* Academic summary chart */}
-        <Card className="glass border-white/30 card-shadow lg:col-span-2">
+        <Card className="glass border-border card-shadow lg:col-span-2">
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-purple-500" /> Academic Summary
+              <BookOpen className="w-4 h-4 text-primary" /> Academic Summary
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -179,10 +176,10 @@ export function StudentDashboard() {
               <div className="grid sm:grid-cols-2 gap-4 items-center">
                 <ResponsiveContainer width="100%" height={220}>
                   <RadarChart data={subjectData}>
-                    <PolarGrid stroke="rgba(139,92,246,0.2)" />
+                    <PolarGrid stroke="rgba(122,92,68,0.18)" />
                     <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: "currentColor" }} className="text-muted-foreground" />
                     <PolarRadiusAxis domain={[60, 100]} tick={{ fontSize: 9 }} />
-                    <Radar dataKey="value" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.4} />
+                    <Radar dataKey="value" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.25} />
                     <Tooltip />
                   </RadarChart>
                 </ResponsiveContainer>
@@ -203,7 +200,7 @@ export function StudentDashboard() {
               <div className="text-center py-10">
                 <BookOpen className="w-10 h-10 mx-auto text-muted-foreground/40 mb-3" />
                 <p className="text-sm text-muted-foreground mb-3">No academic records yet</p>
-                <Button variant="outline" size="sm" onClick={() => navigate("student-academic")} className="glass border-purple-300/40">
+                <Button variant="outline" size="sm" onClick={() => navigate("student-academic")} className="border-border bg-card hover:bg-secondary">
                   Enter Grades
                 </Button>
               </div>
@@ -214,10 +211,10 @@ export function StudentDashboard() {
 
       {/* Recent recommendations + Notifications */}
       <div className="grid lg:grid-cols-3 gap-6">
-        <Card className="glass border-white/30 card-shadow lg:col-span-2">
+        <Card className="glass border-border card-shadow lg:col-span-2">
           <CardHeader className="pb-3 flex flex-row items-center justify-between">
             <CardTitle className="text-base flex items-center gap-2">
-              <Brain className="w-4 h-4 text-purple-500" /> Recent Recommendations
+              <Brain className="w-4 h-4 text-primary" /> Recent Recommendations
             </CardTitle>
             <Button variant="ghost" size="sm" onClick={() => navigate("student-history")}>
               View All <ArrowRight className="w-3 h-3 ml-1" />
@@ -226,10 +223,10 @@ export function StudentDashboard() {
           <CardContent className="space-y-3 max-h-80 overflow-y-auto">
             {recentRecs.length > 0 ? (
               recentRecs.map((rec: any) => (
-                <div key={rec.id} className="flex items-center justify-between p-3 rounded-lg glass border-white/20 hover:border-purple-300/40 transition-all">
+                <div key={rec.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/60 border border-border hover:border-primary/30 transition-all">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg gradient-primary flex items-center justify-center shrink-0">
-                      <GraduationCap className="w-4 h-4 text-white" />
+                    <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <GraduationCap className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
                       <div className="font-medium text-sm truncate">{rec.recommendedProgram}</div>
@@ -239,14 +236,14 @@ export function StudentDashboard() {
                       </div>
                     </div>
                   </div>
-                  <Badge className="gradient-primary text-white shrink-0">{rec.confidence}%</Badge>
+                  <Badge className="bg-primary text-primary-foreground shrink-0">{rec.confidence}%</Badge>
                 </div>
               ))
             ) : (
               <div className="text-center py-10">
                 <Brain className="w-10 h-10 mx-auto text-muted-foreground/40 mb-3" />
                 <p className="text-sm text-muted-foreground mb-3">No recommendations yet</p>
-                <Button size="sm" onClick={() => navigate("student-recommendations")} className="gradient-primary text-white">
+                <Button size="sm" onClick={() => navigate("student-recommendations")} className="bg-primary text-primary-foreground hover:bg-primary/90">
                   Generate First Recommendation
                 </Button>
               </div>
@@ -254,10 +251,10 @@ export function StudentDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="glass border-white/30 card-shadow">
+        <Card className="glass border-border card-shadow">
           <CardHeader className="pb-3 flex flex-row items-center justify-between">
             <CardTitle className="text-base flex items-center gap-2">
-              <Bell className="w-4 h-4 text-purple-500" /> Notifications
+              <Bell className="w-4 h-4 text-primary" /> Notifications
             </CardTitle>
             <Button variant="ghost" size="sm" onClick={() => navigate("student-notifications")}>
               <ArrowRight className="w-3 h-3" />
@@ -265,7 +262,7 @@ export function StudentDashboard() {
           </CardHeader>
           <CardContent className="space-y-2 max-h-80 overflow-y-auto">
             {(data?.notifications || []).slice(0, 5).map((n: any) => (
-              <div key={n.id} className={`p-3 rounded-lg text-sm ${n.read ? "glass border-white/10" : "glass border-purple-300/40 bg-purple-50/40 dark:bg-purple-950/20"}`}>
+              <div key={n.id} className={`p-3 rounded-lg text-sm border ${n.read ? "bg-card border-border" : "bg-secondary border-border"}`}>
                 <div className="font-medium text-xs">{n.title}</div>
                 <div className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.message}</div>
               </div>

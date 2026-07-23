@@ -89,11 +89,11 @@ export function AdminUsers() {
         </div>
       </div>
 
-      <Card className="glass border-white/30 card-shadow">
+      <Card className="glass border-border card-shadow">
         <CardContent className="p-0">
           <div className="max-h-[70vh] overflow-y-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 glass-strong border-b border-white/20">
+              <thead className="sticky top-0 glass-strong border-b border-border">
                 <tr>
                   <th className="text-left p-4 font-medium">User</th>
                   <th className="text-left p-4 font-medium hidden sm:table-cell">Role</th>
@@ -109,11 +109,11 @@ export function AdminUsers() {
                   <tr><td colSpan={5} className="p-10 text-center text-muted-foreground">No users found</td></tr>
                 ) : (
                   users.map((u, i) => (
-                    <motion.tr key={u.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.02 }} className="border-b border-border/40 hover:bg-purple-50/30 dark:hover:bg-purple-950/10">
+                    <motion.tr key={u.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.02 }} className="border-b border-border/40 hover:bg-secondary/60">
                       <td className="p-4">
                         <div className="flex items-center gap-3">
                           <Avatar className="w-9 h-9">
-                            <AvatarFallback className={u.role === "ADMIN" ? "bg-amber-500 text-white" : "gradient-primary text-white"}>
+                            <AvatarFallback className={u.role === "ADMIN" ? "bg-primary/10 text-primary" : "bg-secondary text-secondary-foreground"}>
                               {u.fullname?.charAt(0)?.toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
@@ -124,7 +124,7 @@ export function AdminUsers() {
                         </div>
                       </td>
                       <td className="p-4 hidden sm:table-cell">
-                        <Badge variant={u.role === "ADMIN" ? "default" : "secondary"} className={u.role === "ADMIN" ? "bg-amber-500 text-white" : ""}>
+                        <Badge variant={u.role === "ADMIN" ? "default" : "secondary"} className={u.role === "ADMIN" ? "bg-primary/10 text-primary hover:bg-primary/10" : ""}>
                           {u.role === "ADMIN" ? <Shield className="w-3 h-3 mr-1" /> : <GraduationCap className="w-3 h-3 mr-1" />}
                           {u.role}
                         </Badge>
@@ -181,7 +181,7 @@ export function AdminUsers() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
-            <Button onClick={saveEdit} className="gradient-primary text-white">Save Changes</Button>
+            <Button onClick={saveEdit} className="bg-primary text-primary-foreground hover:bg-primary/90">Save Changes</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

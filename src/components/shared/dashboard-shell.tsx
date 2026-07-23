@@ -54,13 +54,13 @@ export function DashboardShell({
       <div className="absolute inset-0 gradient-bg -z-10" />
 
       {/* Sidebar (desktop) */}
-      <aside className="hidden lg:flex flex-col fixed left-0 top-0 bottom-0 w-64 glass border-r border-white/20 z-40">
-        <div className="h-16 flex items-center px-6 border-b border-white/20">
+      <aside className="hidden lg:flex flex-col fixed left-0 top-0 bottom-0 w-64 glass border-r border-border z-40">
+        <div className="h-16 flex items-center px-6 border-b border-border">
           <button onClick={() => navigate(isAdmin ? "admin-dashboard" : "student-dashboard")} className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center glow-purple">
+            <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
               <GraduationCap className="w-5 h-5 text-white" />
             </div>
-            <span className="font-bold gradient-text">PathOptima</span>
+            <span className="font-bold text-foreground">PathOptima</span>
           </button>
         </div>
 
@@ -74,8 +74,8 @@ export function DashboardShell({
                 className={cn(
                   "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
                   active
-                    ? "gradient-primary text-white shadow-lg shadow-purple-500/30"
-                    : "text-muted-foreground hover:text-foreground hover:bg-white/40 dark:hover:bg-white/5"
+                    ? "bg-primary/10 text-primary font-semibold"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                 )}
               >
                 <item.icon className="w-4 h-4 shrink-0" />
@@ -86,10 +86,10 @@ export function DashboardShell({
           })}
         </nav>
 
-        <div className="p-3 border-t border-white/20">
+        <div className="p-3 border-t border-border">
           <div className="flex items-center gap-3 p-2 rounded-lg">
             <Avatar className="w-9 h-9">
-              <AvatarFallback className="gradient-primary text-white text-sm">
+              <AvatarFallback className="bg-primary text-primary-foreground text-sm">
                 {user?.fullname?.charAt(0)?.toUpperCase() || "U"}
               </AvatarFallback>
             </Avatar>
@@ -120,14 +120,14 @@ export function DashboardShell({
               animate={{ x: 0 }}
               exit={{ x: -300 }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed left-0 top-0 bottom-0 w-72 glass-strong border-r border-white/20 z-50 lg:hidden flex flex-col"
+              className="fixed left-0 top-0 bottom-0 w-72 glass-strong border-r border-border z-50 lg:hidden flex flex-col"
             >
-              <div className="h-16 flex items-center justify-between px-6 border-b border-white/20">
+              <div className="h-16 flex items-center justify-between px-6 border-b border-border">
                 <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
                     <GraduationCap className="w-5 h-5 text-white" />
                   </div>
-                  <span className="font-bold gradient-text">PathOptima</span>
+                  <span className="font-bold text-foreground">PathOptima</span>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)}>
                   <X className="w-5 h-5" />
@@ -143,8 +143,8 @@ export function DashboardShell({
                       className={cn(
                         "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
                         active
-                          ? "gradient-primary text-white shadow-lg"
-                          : "text-muted-foreground hover:text-foreground hover:bg-white/40 dark:hover:bg-white/5"
+                          ? "bg-primary/10 text-primary font-semibold"
+                          : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                       )}
                     >
                       <item.icon className="w-4 h-4 shrink-0" />
@@ -153,7 +153,7 @@ export function DashboardShell({
                   );
                 })}
               </nav>
-              <div className="p-3 border-t border-white/20">
+              <div className="p-3 border-t border-border">
                 <Button variant="ghost" size="sm" onClick={handleLogout} className="w-full justify-start text-muted-foreground hover:text-destructive">
                   <LogOut className="w-4 h-4 mr-2" /> Sign Out
                 </Button>
@@ -166,7 +166,7 @@ export function DashboardShell({
       {/* Main */}
       <div className="flex-1 lg:ml-64 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="h-16 sticky top-0 z-30 topbar-gradient border-b border-white/10 flex items-center justify-between px-4 sm:px-6 text-white">
+        <header className="h-16 sticky top-0 z-30 topbar-gradient border-b border-border flex items-center justify-between px-4 sm:px-6 text-white">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" className="lg:hidden text-white hover:bg-white/15 hover:text-white" onClick={() => setSidebarOpen(true)}>
               <Menu className="w-5 h-5" />
@@ -212,7 +212,7 @@ export function DashboardShell({
 
         {/* Footer */}
         <footer className="mt-auto border-t border-border/60 py-4 px-6 text-center text-xs text-muted-foreground">
-          PathOptima · AI-Powered College Program Recommendation System · Decision Tree ML
+          PathOptima · College Program Guidance for Senior High School · Aligned with CHED-recognized programs
         </footer>
       </div>
     </div>

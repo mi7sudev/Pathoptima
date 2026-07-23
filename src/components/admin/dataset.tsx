@@ -77,7 +77,7 @@ export function AdminDataset() {
           <p className="text-sm text-muted-foreground">{data?.total || 0} total records</p>
         </div>
         <div className="flex gap-2 flex-wrap">
-          <Button variant="outline" size="sm" onClick={downloadTemplate} className="glass border-purple-300/40">
+          <Button variant="outline" size="sm" onClick={downloadTemplate}>
             <FileDown className="w-4 h-4 mr-1" /> Template
           </Button>
           <Button variant="outline" size="sm" onClick={clearDataset} className="text-destructive">
@@ -87,10 +87,10 @@ export function AdminDataset() {
       </div>
 
       {/* Upload */}
-      <Card className="glass border-white/30 card-shadow">
+      <Card className="glass border-border card-shadow">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
-            <UploadCloud className="w-4 h-4 text-purple-500" /> Import CSV
+            <UploadCloud className="w-4 h-4 text-primary" /> Import CSV
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -102,11 +102,11 @@ export function AdminDataset() {
               onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f); }}
               className="hidden"
             />
-            <Button onClick={() => fileRef[0]?.current?.click()} disabled={uploading} className="gradient-primary text-white">
+            <Button onClick={() => fileRef[0]?.current?.click()} disabled={uploading} className="bg-primary text-primary-foreground hover:bg-primary/90">
               {uploading ? <><RefreshCw className="w-4 h-4 mr-2 animate-spin" /> Uploading...</> : <><UploadCloud className="w-4 h-4 mr-2" /> Choose CSV</>}
             </Button>
             <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" checked={replaceMode} onChange={(e) => setReplaceMode(e.target.checked)} className="w-4 h-4 accent-purple-600" />
+              <input type="checkbox" checked={replaceMode} onChange={(e) => setReplaceMode(e.target.checked)} className="w-4 h-4 accent-[#95271D]" />
               Replace existing dataset
             </label>
             <div className="text-xs text-muted-foreground flex items-center gap-1 ml-auto">
@@ -133,11 +133,11 @@ export function AdminDataset() {
       </div>
 
       {/* Table */}
-      <Card className="glass border-white/30 card-shadow">
+      <Card className="glass border-border card-shadow">
         <CardContent className="p-0">
           <div className="max-h-[60vh] overflow-auto">
             <table className="w-full text-xs sm:text-sm">
-              <thead className="sticky top-0 glass-strong border-b border-white/20">
+              <thead className="sticky top-0 glass-strong border-b border-border">
                 <tr>
                   <th className="text-left p-3 font-medium">Track</th>
                   <th className="text-left p-3 font-medium">GWA</th>
@@ -157,9 +157,9 @@ export function AdminDataset() {
                   <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">No records</td></tr>
                 ) : (
                   data?.rows?.map((r: any, i: number) => (
-                    <tr key={r.id} className="border-b border-border/40 hover:bg-purple-50/30 dark:hover:bg-purple-950/10">
+                    <tr key={r.id} className="border-b border-border/40 hover:bg-secondary/60">
                       <td className="p-3"><Badge variant="secondary" className="text-xs">{r.track}</Badge></td>
-                      <td className="p-3 font-semibold">{r.gwa}</td>
+                      <td className="p-3 font-semibold text-foreground">{r.gwa}</td>
                       <td className="p-3 hidden sm:table-cell">{r.english}</td>
                       <td className="p-3 hidden sm:table-cell">{r.math}</td>
                       <td className="p-3 hidden md:table-cell">{r.science}</td>
@@ -181,26 +181,26 @@ export function AdminDataset() {
         <div className="flex items-center justify-between">
           <p className="text-xs text-muted-foreground">Page {data.page} of {data.totalPages}</p>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)} className="glass border-purple-300/40">Previous</Button>
-            <Button variant="outline" size="sm" disabled={page >= data.totalPages} onClick={() => setPage(page + 1)} className="glass border-purple-300/40">Next</Button>
+            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+            <Button variant="outline" size="sm" disabled={page >= data.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
           </div>
         </div>
       )}
 
       {/* Distribution */}
       {data?.trackDistribution && (
-        <Card className="glass border-white/30 card-shadow">
+        <Card className="glass border-border card-shadow">
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <Table className="w-4 h-4 text-purple-500" /> Track Distribution
+              <Table className="w-4 h-4 text-primary" /> Track Distribution
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               {data.trackDistribution.map((t: any) => (
-                <div key={t.track} className="p-3 rounded-lg glass border-white/20 text-center">
+                <div key={t.track} className="p-3 rounded-lg glass border-border text-center">
                   <div className="text-xs text-muted-foreground">{t.track}</div>
-                  <div className="text-xl font-bold gradient-text">{t._count}</div>
+                  <div className="text-xl font-bold text-foreground">{t._count}</div>
                 </div>
               ))}
             </div>

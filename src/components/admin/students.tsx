@@ -58,21 +58,21 @@ export function AdminStudents() {
         ) : (
           students.map((s, i) => (
             <motion.div key={s.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-              <Card className="glass border-white/30 card-shadow hover:card-shadow-lg transition-all h-full">
+              <Card className="glass border-border card-shadow hover:card-shadow-lg transition-all h-full">
                 <CardContent className="p-5">
                   <div className="flex items-start gap-3 mb-3">
                     <Avatar className="w-11 h-11">
-                      <AvatarFallback className="gradient-primary text-white">{s.fullname?.charAt(0)?.toUpperCase()}</AvatarFallback>
+                      <AvatarFallback className="bg-primary/10 text-primary">{s.fullname?.charAt(0)?.toUpperCase()}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
-                      <div className="font-semibold truncate">{s.fullname}</div>
+                      <div className="font-semibold truncate text-foreground">{s.fullname}</div>
                       <div className="text-xs text-muted-foreground truncate">{s.email}</div>
                     </div>
                   </div>
                   <div className="space-y-1.5 text-sm">
                     {s.profile?.track && (
                       <div className="flex items-center gap-2">
-                        <Badge variant="secondary" className="bg-purple-100/60 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300">{s.profile.track}</Badge>
+                        <Badge variant="secondary">{s.profile.track}</Badge>
                         <span className="text-xs text-muted-foreground">· GWA {s.profile.gwa || "—"}</span>
                       </div>
                     )}

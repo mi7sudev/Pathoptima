@@ -15,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PathOptima - AI College Program Recommendation System",
+  title: "PathOptima · College Program Guidance for Senior High School",
   description:
-    "A Machine Learning Framework for Identifying Optimal College Programs Through Senior High School Academic Performance and Track Alignment.",
+    "PathOptima helps Filipino senior high school students identify college programs that match their track, subjects, and strengths — aligned with CHED-recognized degree programs.",
   keywords: [
     "PathOptima",
     "College Program",
