@@ -22,11 +22,25 @@ model User {
 
   profile       StudentProfile?
   academic      AcademicRecord?
+  customSubjects CustomSubject[]
   recommendations RecommendationResult[]
   surveys       SurveyResponse[]
   transcripts   Transcript[]
   notifications Notification[]
   logs          ActivityLog[]
+}
+
+model CustomSubject {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  grade     Float
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model StudentProfile {

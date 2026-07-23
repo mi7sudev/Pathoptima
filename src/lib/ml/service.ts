@@ -38,6 +38,7 @@ export type PredictionInput = {
   filipino: number;
   ict: number;
   specializedSubjects: number;
+  customSubjects?: { name: string; grade: number }[];
 };
 
 export type Recommendation = {
@@ -154,17 +155,25 @@ export async function generateRecommendation(
     name: subjectLabels[s],
     value: input[s] as number,
   }));
-  const strengths = subjectValues
+  // Append user-defined additional subjects (not part of the ML feature vector,
+  // but included in the analysis so they are reflected in the recommendation)
+  const customValues: { name: string; value: number }[] = (input.customSubjects || [])
+    .filter((c) => c && c.name && typeof c.grade === "number" && !isNaN(c.grade))
+    .map((c) => ({ name: c.name.trim(), value: c.grade }));
+
+  const allValues = [...subjectValues, ...customValues];
+
+  const strengths = allValues
     .filter((s) => s.value >= 88)
     .sort((a, b) => b.value - a.value)
     .map((s) => `${s.name} (${s.value})`);
-  const weaknesses = subjectValues
+  const weaknesses = allValues
     .filter((s) => s.value < 83)
     .sort((a, b) => a.value - b.value)
     .map((s) => `${s.name} (${s.value})`);
 
   if (strengths.length === 0) {
-    const top = subjectValues.sort((a, b) => b.value - a.value).slice(0, 2);
+    const top = allValues.sort((a, b) => b.value - a.value).slice(0, 2);
     strengths.push(...top.map((s) => `${s.name} (${s.value})`));
   }
 
@@ -218,13 +227,20 @@ export async function generateRecommendation(
     },
   };
 
-  const matchAnalysis = subjectValues.map((s) => {
-    const rawName = s.name === "Mathematics" ? "math" : s.name === "Science" ? "science" : s.name === "English" ? "english" : s.name === "Filipino" ? "filipino" : s.name === "ICT" ? "ict" : "specializedSubjects";
-    const relevance = subjectRelevance[rawName] ? subjectRelevance[rawName](program) : "Moderate";
-    const level: "Excellent" | "Good" | "Average" | "Needs Improvement" =
-      s.value >= 93 ? "Excellent" : s.value >= 88 ? "Good" : s.value >= 83 ? "Average" : "Needs Improvement";
-    return { subject: s.name, grade: s.value, relevance, level };
-  });
+  const matchAnalysis = [
+    ...subjectValues.map((s) => {
+      const rawName = s.name === "Mathematics" ? "math" : s.name === "Science" ? "science" : s.name === "English" ? "english" : s.name === "Filipino" ? "filipino" : s.name === "ICT" ? "ict" : "specializedSubjects";
+      const relevance = subjectRelevance[rawName] ? subjectRelevance[rawName](program) : "Moderate";
+      const level: "Excellent" | "Good" | "Average" | "Needs Improvement" =
+        s.value >= 93 ? "Excellent" : s.value >= 88 ? "Good" : s.value >= 83 ? "Average" : "Needs Improvement";
+      return { subject: s.name, grade: s.value, relevance, level };
+    }),
+    ...customValues.map((s) => {
+      const level: "Excellent" | "Good" | "Average" | "Needs Improvement" =
+        s.value >= 93 ? "Excellent" : s.value >= 88 ? "Good" : s.value >= 83 ? "Average" : "Needs Improvement";
+      return { subject: s.name, grade: s.value, relevance: "Additional Subject", level };
+    }),
+  ];
 
   return {
     program,

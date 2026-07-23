@@ -14,6 +14,14 @@ const inputSchema = z.object({
   filipino: z.number().min(60).max(100),
   ict: z.number().min(60).max(100),
   specializedSubjects: z.number().min(60).max(100),
+  customSubjects: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(80),
+        grade: z.number().min(60).max(100),
+      })
+    )
+    .optional(),
   save: z.boolean().optional().default(true),
 });
 
@@ -30,8 +38,22 @@ export async function POST(req: NextRequest) {
   // Ensure model is ready
   await ensureModel();
 
-  const { save, ...input } = parsed.data;
-  const recommendation = await generateRecommendation(input as PredictionInput);
+  const { save, customSubjects, ...input } = parsed.data;
+
+  // Prefer client-supplied custom subjects; otherwise load from DB (source of truth)
+  let resolvedCustom = customSubjects;
+  if (!resolvedCustom || resolvedCustom.length === 0) {
+    const dbCustom = await db.customSubject.findMany({
+      where: { userId },
+      orderBy: { order: "asc" },
+    });
+    resolvedCustom = dbCustom.map((s) => ({ name: s.name, grade: s.grade }));
+  }
+
+  const recommendation = await generateRecommendation({
+    ...input,
+    customSubjects: resolvedCustom,
+  } as PredictionInput);
 
   // Save to history
   if (save) {
