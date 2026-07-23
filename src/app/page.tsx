@@ -15,6 +15,7 @@ import { StudentRecommendations } from "@/components/student/recommendations";
 import { StudentSurvey } from "@/components/student/survey";
 import { StudentHistory } from "@/components/student/history";
 import { StudentNotifications } from "@/components/student/notifications";
+import { StudentChedCompliance } from "@/components/student/ched-compliance";
 // Admin
 import { AdminDashboard } from "@/components/admin/dashboard";
 import { AdminUsers } from "@/components/admin/users";
@@ -26,7 +27,7 @@ import { AdminLogs } from "@/components/admin/logs";
 import { AdminReports } from "@/components/admin/reports";
 import {
   LayoutDashboard, User, BookOpen, FileText, Brain, ClipboardList, History, Bell,
-  Users, GraduationCap, Database, Cpu, Award, ScrollText, FileDown,
+  Users, GraduationCap, Database, Cpu, Award, ScrollText, FileDown, Landmark,
 } from "lucide-react";
 
 const STUDENT_NAV: NavItem[] = [
@@ -36,6 +37,7 @@ const STUDENT_NAV: NavItem[] = [
   { route: "student-transcript", label: "Transcript", icon: FileText },
   { route: "student-recommendations", label: "Recommendations", icon: Brain },
   { route: "student-history", label: "History", icon: History },
+  { route: "student-ched", label: "CHED Compliance", icon: Landmark },
   { route: "student-survey", label: "Survey", icon: ClipboardList },
   { route: "student-notifications", label: "Notifications", icon: Bell },
 ];
@@ -58,6 +60,7 @@ const TITLES: Record<string, { title: string; subtitle: string }> = {
   "student-transcript": { title: "Transcript", subtitle: "Upload and manage your transcripts" },
   "student-recommendations": { title: "Recommendations", subtitle: "Get personalized college program recommendations" },
   "student-history": { title: "Recommendation History", subtitle: "View all your past recommendations" },
+  "student-ched": { title: "CHED Compliance", subtitle: "Alignment with Philippine CHED policies and programs" },
   "student-survey": { title: "Feedback Survey", subtitle: "Help us improve PathOptima" },
   "student-notifications": { title: "Notifications", subtitle: "Your recent updates" },
   "admin-dashboard": { title: "Admin Dashboard", subtitle: "System overview and analytics" },
@@ -134,6 +137,7 @@ function renderStudentRoute(route: string) {
     case "student-transcript": return <StudentTranscript />;
     case "student-recommendations": return <StudentRecommendations />;
     case "student-history": return <StudentHistory />;
+    case "student-ched": return <StudentChedCompliance />;
     case "student-survey": return <StudentSurvey />;
     case "student-notifications": return <StudentNotifications />;
     default: return <StudentDashboard />;

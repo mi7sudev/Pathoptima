@@ -1,0 +1,756 @@
+     1→/**
+     2→ * CHED (Commission on Higher Education) Alignment Data
+     3→ *
+     4→ * References real Philippine CHED policies:
+     5→ *  - CMO No. 23, s. 2016  — Policies, Standards and Guidelines for the Philippine
+     6→ *    Qualifications Framework (PQF) and Outcomes-Based Education (OBE).
+     7→ *  - CMO No. 01, s. 2014  — General provisions on outcomes and quality assurance.
+     8→ *  - CMO No. 46, s. 2012  — Policy-Standard to Enhance Quality Assurance (OBE) in PH HEIs.
+     9→ *  - CMO No. 20, s. 2013  — General Education Curriculum (GEC).
+    10→ *  - CMO No. 03, s. 2007  — Revised Policies and Standards for undergraduate teacher education.
+    11→ *  - DepEd DO No. 36, s. 2016 — Senior High School (SHS) strands / tracks.
+    12→ *  - CMO No. 38, s. 2021 (ETEEAP) and various program-specific CMOs referenced per program.
+    13→ *
+    14→ * This module maps each program to:
+    15→ *   - The SHS tracks/strands CHED considers aligned (for admission).
+    16→ *   - The governing CMO reference and its title.
+    17→ *   - The official program duration per CMO.
+    18→ *   - PQF level (almost all baccalaureates = PQF Level 6).
+    19→ *   - CHED-recognized related/required subjects at SHS level.
+    20→ *   - CHED-aligned program-specific guidelines.
+    21→ */
+    22→
+    23→export type ChedProgramInfo = {
+    24→  /** Primary CHED Memorandum Order governing the program */
+    25→  cmo: string;
+    26→  /** Full title of the governing CMO / policy */
+    27→  cmoTitle: string;
+    28→  /** Philippine Qualifications Framework level (baccalaureate = 6) */
+    29→  pqfLevel: number;
+    30→  /** Official program duration per CMO */
+    31→  duration: string;
+    32→  /** SHS tracks/strands CHED considers aligned for admission */
+    33→  alignedTracks: string[];
+    34→  /** SHS subjects CHED considers related/required for this program */
+    35→  relatedSubjects: string[];
+    36→  /** Program-specific CHED-aligned guidelines */
+    37→  guidelines: string[];
+    38→  /** CHED-recognized professional license / certification (if any) */
+    39→  professionalLicense?: string;
+    40→  /** CHED-recognized Centers of Excellence / Development fields */
+    41→ coeField?: string;
+    42→};
+    43→
+    44→/**
+    45→ * Track alignment per CHED/DepEd SHS strand mapping.
+    46→ * Source: DepEd DO No. 36 s.2016 + CHED program admission guidelines.
+    47→ */
+    48→export const CHED_TRACK_ALIGNMENT: Record<string, string[]> = {
+    49→  // STEM-aligned programs (CHED requires strong math/science foundation)
+    50→  "BS Computer Science": ["STEM"],
+    51→  "BS Information Systems": ["STEM", "ABM", "GAS"],
+    52→  "BS Information Technology": ["STEM", "TVL-ICT", "GAS"],
+    53→  "BS Computer Engineering": ["STEM"],
+    54→  "BS Civil Engineering": ["STEM"],
+    55→  "BS Mechanical Engineering": ["STEM"],
+    56→  "BS Electrical Engineering": ["STEM"],
+    57→  "BS Electronics Engineering": ["STEM"],
+    58→  "BS Architecture": ["STEM"],
+    59→  "BS Nursing": ["STEM"],
+    60→  "BS Medical Technology": ["STEM"],
+    61→  "BS Pharmacy": ["STEM"],
+    62→  "BS Biology": ["STEM"],
+    63→  "BS Mathematics": ["STEM"],
+    64→  "BS Physics": ["STEM"],
+    65→  "BS Chemistry": ["STEM"],
+    66→  // ABM-aligned programs
+    67→  "BS Accountancy": ["ABM"],
+    68→  "BS Business Administration": ["ABM", "GAS"],
+    69→  "BS Marketing Management": ["ABM", "GAS"],
+    70→  "BS Finance": ["ABM"],
+    71→  "BS Economics": ["ABM", "STEM"],
+    72→  "BS Hospitality Management": ["ABM", "GAS", "TVL-HE"],
+    73→  "BS Tourism Management": ["ABM", "GAS", "TVL-HE"],
+    74→  // HUMSS-aligned programs
+    75→  "AB Psychology": ["HUMSS", "STEM"],
+    76→  "AB Political Science": ["HUMSS", "GAS"],
+    77→  "AB Communication": ["HUMSS", "GAS"],
+    78→  "AB English": ["HUMSS", "GAS"],
+    79→  "AB History": ["HUMSS", "GAS"],
+    80→  "Bachelor of Laws (pre-law)": ["HUMSS", "ABM"],
+    81→  "Bachelor of Elementary Education": ["HUMSS", "GAS"],
+    82→  "Bachelor of Secondary Education": ["HUMSS", "GAS", "STEM"],
+    83→  "BS Social Work": ["HUMSS", "GAS"],
+    84→  // TVL-aligned programs
+    85→  "BS Entertainment and Multimedia Computing": ["TVL-ICT", "STEM"],
+    86→  "BS Industrial Technology": ["TVL", "GAS"],
+    87→  "BS Electronics Technology": ["TVL-ICT", "STEM"],
+    88→};
+    89→
+    90→/** Normalize a student track (incl. strand) for CHED comparison */
+    91→export function normalizeTrack(track: string): string {
+    92→  const t = track.trim().toUpperCase();
+    93→  return t;
+    94→}
+    95→
+    96→/**
+    97→ * CHED-aligned guidelines common to ALL programs (general education + OBE).
+    98→ * Derived from CMO No. 46 s.2012 (OBE) and CMO No. 20 s.2013 (GEC).
+    99→ */
+   100→export const CHED_GENERAL_GUIDELINES: string[] = [
+   101→  "Complete the CHED-mandated General Education Curriculum (GEC) — 36 units across core, elective, and mandated courses per CMO No. 20, s. 2013.",
+   102→  "Follow the Outcomes-Based Education (OBE) framework per CMO No. 46, s. 2012 — program outcomes, student outcomes, and outcomes-based assessment are required.",
+   103→  "Take the mandated 3-unit course in Life and Works of Rizal (Republic Act 1425) and the 3-unit course in Philippine Indigenous Communities Studies per CHED GEC.",
+   104→  "Fulfill the National Service Training Program (NSTP) — 6 units per RA 9163 (choose from ROTC, CWTS, or LTS).",
+   105→  "Complete at least 300 hours of On-the-Job Training (OJT) / practicum aligned with program outcomes per CHED PSgs.",
+   106→  "Maintain good academic standing as defined in your HEI's student handbook and CHED's retention policies.",
+   107→];
+   108→
+   109→/** CHED-aligned program-specific data keyed by program name */
+   110→export const CHED_PROGRAM_INFO: Record<string, ChedProgramInfo> = {
+   111→  "BS Computer Science": {
+   112→    cmo: "CMO No. 25, s. 2015",
+   113→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Computer Science (BSCS)",
+   114→    pqfLevel: 6,
+   115→    duration: "4 Years (8 Semesters, 144-150 units)",
+   116→    alignedTracks: ["STEM"],
+   117→    relatedSubjects: ["Mathematics", "ICT", "Science"],
+   118→    coeField: "IT Education",
+   119→    professionalLicense: "Eligible to take track certifications (no government licensure for BSCS)",
+   120→    guidelines: [
+   121→      "Per CMO No. 25, s. 2015, complete a minimum of 144 units including core CS, mathematics, and a capstone project.",
+   122→      "Achieve all 11 program outcomes under the OBE framework — including applying mathematical foundations and algorithmic principles to computing problems.",
+   123→      "Complete a minimum of 300 hours of OJT or capstone project equivalent as required by the CMO.",
+   124→      "CHED encourages graduates to pursue industry certifications (AWS, Microsoft, Cisco) to complement the BSCS degree.",
+   125→      "Enroll only in CHED-recognized programs; check the CHED list of Centers of Excellence in IT Education.",
+   126→    ],
+   127→  },
+   128→  "BS Information Systems": {
+   129→    cmo: "CMO No. 15, s. 2017",
+   130→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Information Systems (BSIS)",
+   131→    pqfLevel: 6,
+   132→    duration: "4 Years (8 Semesters, 144-150 units)",
+   133→    alignedTracks: ["STEM", "ABM", "GAS"],
+   134→    relatedSubjects: ["Mathematics", "ICT", "English"],
+   135→    coeField: "IT Education",
+   136→    professionalLicense: "Eligible for industry certifications (no government licensure)",
+   137→    guidelines: [
+   138→      "Per CMO No. 15, s. 2017, BSIS integrates business management with IT — complete both business analytics and IS core courses.",
+   139→      "Achieve program outcomes focused on bridging business processes and IT solutions.",
+   140→      "Complete a minimum of 300 hours of OJT in an IS/IT-related organization.",
+   141→      "CHED recognizes BSIS graduates for certification tracks like CBAP, PMP, and Salesforce.",
+   142→      "Choose electives aligned with CHED's identified priority areas: data analytics, enterprise systems, or IT governance.",
+   143→    ],
+   144→  },
+   145→  "BS Information Technology": {
+   146→    cmo: "CMO No. 25, s. 2015",
+   147→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Information Technology (BSIT)",
+   148→    pqfLevel: 6,
+   149→    duration: "4 Years (8 Semesters, 144-150 units)",
+   150→    alignedTracks: ["STEM", "TVL-ICT", "GAS"],
+   151→    relatedSubjects: ["ICT", "Mathematics", "Science"],
+   152→    coeField: "IT Education",
+   153→    professionalLicense: "Eligible for industry certifications (no government licensure for BSIT)",
+   154→    guidelines: [
+   155→      "Per CMO No. 25, s. 2015, BSIT emphasizes practical application of computing technology — complete networking, systems admin, and security tracks.",
+   156→      "Achieve all program outcomes including the ability to install, maintain, and manage IT infrastructure.",
+   157→      "Complete a minimum of 300 hours of OJT in an IT service or enterprise environment.",
+   158→      "CHED encourages earning at least one industry certification (AWS, Cisco CCNA, CompTIA Security+) before graduation.",
+   159→      "Enroll in programs with CHED Centers of Excellence/Development in IT Education for best quality assurance.",
+   160→    ],
+   161→  },
+   162→  "BS Computer Engineering": {
+   163→    cmo: "CMO No. 88, s. 2017",
+   164→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Computer Engineering (BSCpE)",
+   165→    pqfLevel: 6,
+   166→    duration: "5 Years (10 Semesters, 165-170 units)",
+   167→    alignedTracks: ["STEM"],
+   168→    relatedSubjects: ["Mathematics", "Science", "ICT"],
+   169→    coeField: "Computer Engineering",
+   170→    professionalLicense: "Licensed Computer Engineer (PRC Board Examination)",
+   171→    guidelines: [
+   172→      "Per CMO No. 88, s. 2017, BSCpE is a 5-year program — complete 165+ units across engineering, computing, and electronics.",
+   173→      "Graduates must pass the PRC Licensure Examination for Computer Engineers to practice professionally.",
+   174→      "Complete a board-exam-aligned curriculum including engineering sciences, computer architecture, and embedded systems.",
+   175→      "Fulfill OJT requirements in engineering or technology firms (minimum 300 hours).",
+   176→      "CHED-recognized Centers of Excellence in Computer Engineering offer the strongest preparation for the board exam.",
+   177→    ],
+   178→  },
+   179→  "BS Civil Engineering": {
+   180→    cmo: "CMO No. 92, s. 2017",
+   181→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Civil Engineering (BSCE)",
+   182→    pqfLevel: 6,
+   183→    duration: "5 Years (10 Semesters, 160-165 units)",
+   184→    alignedTracks: ["STEM"],
+   185→    relatedSubjects: ["Mathematics", "Science", "Physics"],
+   186→    coeField: "Civil Engineering",
+   187→    professionalLicense: "Licensed Civil Engineer (PRC Board Examination)",
+   188→    guidelines: [
+   189→      "Per CMO No. 92, s. 2017, BSCE is a 5-year program requiring strong STEM foundation in physics and calculus.",
+   190→      "Graduates must pass the PRC Licensure Examination for Civil Engineers — one of the most in-demand board exams in PH.",
+   191→      "Complete structural, geotechnical, transportation, and water resources engineering courses per the CMO.",
+   192→      "Fulfill OJT in construction, infrastructure, or consulting firms (minimum 240 hours).",
+   193→      "CHED Centers of Excellence in Civil Engineering (e.g., UP, DLSU, Mapua) provide top board exam preparation.",
+   194→    ],
+   195→  },
+   196→  "BS Mechanical Engineering": {
+   197→    cmo: "CMO No. 99, s. 2017",
+   198→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Mechanical Engineering (BSME)",
+   199→    pqfLevel: 6,
+   200→    duration: "5 Years (10 Semesters, 160-165 units)",
+   201→    alignedTracks: ["STEM"],
+   202→    relatedSubjects: ["Mathematics", "Science", "Physics"],
+   203→    coeField: "Mechanical Engineering",
+   204→    professionalLicense: "Licensed Mechanical Engineer (PRC Board Examination)",
+   205→    guidelines: [
+   206→      "Per CMO No. 99, s. 2017, BSME is a 5-year program covering thermodynamics, machine design, and fluid mechanics.",
+   207→      "Graduates must pass the PRC Licensure Examination for Mechanical Engineers.",
+   208→      "Complete a plant/apprenticeship OJT aligned with CHED practicum requirements.",
+   209→      "CHED Centers of Excellence in Mechanical Engineering offer the best pathway to board exam success.",
+   210→      "Mathematics and physics grades are weighted heavily by CHED in determining program fitness.",
+   211→    ],
+   212→  },
+   213→  "BS Electrical Engineering": {
+   214→    cmo: "CMO No. 97, s. 2017",
+   215→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Electrical Engineering (BSEE)",
+   216→    pqfLevel: 6,
+   217→    duration: "5 Years (10 Semesters, 160-165 units)",
+   218→    alignedTracks: ["STEM"],
+   219→    relatedSubjects: ["Mathematics", "Science", "Physics"],
+   220→    coeField: "Electrical Engineering",
+   221→    professionalLicense: "Licensed Electrical Engineer (PRC Board Examination)",
+   222→    guidelines: [
+   223→      "Per CMO No. 97, s. 2017, BSEE covers electrical circuits, power systems, and electronics.",
+   224→      "Graduates must pass the PRC Licensure Examination for Electrical Engineers.",
+   225→      "Complete OJT in power utilities, manufacturing, or consulting firms per CHED practicum policy.",
+   226→      "Strong STEM math and physics performance is critical per CHED admission guidelines.",
+   227→      "CHED Centers of Excellence in Electrical Engineering guide board exam readiness.",
+   228→    ],
+   229→  },
+   230→  "BS Electronics Engineering": {
+   231→    cmo: "CMO No. 100, s. 2017",
+   232→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Electronics Engineering (BSECE)",
+   233→    pqfLevel: 6,
+   234→    duration: "5 Years (10 Semesters, 165-170 units)",
+   235→    alignedTracks: ["STEM"],
+   236→    relatedSubjects: ["Mathematics", "Science", "ICT", "Physics"],
+   237→    coeField: "Electronics Engineering",
+   238→    professionalLicense: "Licensed Electronics Engineer (PRC Board Examination)",
+   239→    guidelines: [
+   240→      "Per CMO No. 100, s. 2017, BSECE covers electronics, communications, and digital systems.",
+   241→      "Graduates must pass the PRC Licensure Examination for Electronics Engineers and Electronics Technicians.",
+   242→      "Complete OJT in semiconductors, telecoms, or embedded systems companies.",
+   243→      "CHED Centers of Excellence in Electronics Engineering are recommended for board exam preparation.",
+   244→      "Strong performance in ICT and physics at SHS strongly correlates with BSECE success per CHED data.",
+   245→    ],
+   246→  },
+   247→  "BS Architecture": {
+   248→    cmo: "CMO No. 61, s. 2017",
+   249→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Architecture (BSArch)",
+   250→    pqfLevel: 6,
+   251→    duration: "5 Years (10 Semesters, 180+ units)",
+   252→    alignedTracks: ["STEM"],
+   253→    relatedSubjects: ["Mathematics", "Science", "Arts", "Specialized Subjects"],
+   254→    coeField: "Architecture",
+   255→    professionalLicense: "Licensed Architect (PRC Board Examination for Architects)",
+   256→    guidelines: [
+   257→      "Per CMO No. 61, s. 2017, BSArch is a 5-year program integrating design, technology, and professional practice.",
+   258→      "Graduates must pass the PRC Licensure Examination for Architects after completing the required diversified experience.",
+   259→      "Complete architectural design studio courses and a comprehensive thesis/capstone project per the CMO.",
+   260→      "OJT under a licensed architect is required (minimum 240 hours).",
+   261→      "Portfolio development is encouraged from first year per CHED outcomes-based standards.",
+   262→    ],
+   263→  },
+   264→  "BS Nursing": {
+   265→    cmo: "CMO No. 18, s. 2024",
+   266→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Nursing (BSN) — latest revision",
+   267→    pqfLevel: 6,
+   268→    duration: "4 Years (8 Semesters, 187-190 units incl. RLE)",
+   269→    alignedTracks: ["STEM"],
+   270→    relatedSubjects: ["Science", "Mathematics", "English"],
+   271→    coeField: "Nursing Education",
+   272→    professionalLicense: "Registered Nurse (PRC Board Examination for Nurses)",
+   273→    guidelines: [
+   274→      "Per CMO No. 18, s. 2024, BSN requires strong STEM foundation in biology and chemistry.",
+   275→      "Graduates must pass the PRC Licensure Examination for Nurses (one of the most taken board exams in PH).",
+   276→      "Complete Required Related Learning Experience (RLE) — 2,346 hours of clinical experience per the CMO.",
+   277→      "CHED requires a qualifying entrance exam for many nursing programs; strong science grades are weighted heavily.",
+   278→      "CHED Centers of Excellence in Nursing Education align programs with global nursing standards.",
+   279→    ],
+   280→  },
+   281→  "BS Medical Technology": {
+   282→    cmo: "CMO No. 13, s. 2017",
+   283→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Medical Technology / Medical Laboratory Science",
+   284→    pqfLevel: 6,
+   285→    duration: "4 Years (8 Semesters, 165-170 units + internship)",
+   286→    alignedTracks: ["STEM"],
+   287→    relatedSubjects: ["Science", "Mathematics", "Chemistry", "Biology"],
+   288→    coeField: "Medical Technology",
+   289→    professionalLicense: "Registered Medical Technologist (PRC Board Examination)",
+   290→    guidelines: [
+   291→      "Per CMO No. 13, s. 2017, BS MedTech requires strong STEM foundation in biology and chemistry.",
+   292→      "Graduates must pass the PRC Licensure Examination for Medical Technologists.",
+   293→      "Complete a 12-month internship in a CHED-accredited training laboratory.",
+   294→      "Strong SHS science performance is critical per CHED admission guidelines.",
+   295→      "CHED Centers of Excellence in Medical Technology Education ensure curriculum alignment.",
+   296→    ],
+   297→  },
+   298→  "BS Pharmacy": {
+   299→    cmo: "CMO No. 03, s. 2021",
+   300→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Pharmacy (BSPharm)",
+   301→    pqfLevel: 6,
+   302→    duration: "4 Years (8 Semesters, 180+ units incl. internship)",
+   303→    alignedTracks: ["STEM"],
+   304→    relatedSubjects: ["Science", "Chemistry", "Mathematics"],
+   305→    coeField: "Pharmacy",
+   306→    professionalLicense: "Registered Pharmacist (PRC Board Examination for Pharmacists)",
+   307→    guidelines: [
+   308→      "Per CMO No. 03, s. 2021, BSPharm requires strong STEM foundation in chemistry and biology.",
+   309→      "Graduates must pass the PRC Licensure Examination for Pharmacists.",
+   310→      "Complete a 600-hour internship in CHED-accredited practice settings.",
+   311→      "CHED aligns pharmacy education with ASEAN standards for regional mobility.",
+   312→      "Strong SHS chemistry and biology grades are weighted heavily per CHED guidelines.",
+   313→    ],
+   314→  },
+   315→  "BS Biology": {
+   316→    cmo: "CMO No. 44, s. 2017",
+   317→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Biology (BSBio)",
+   318→    pqfLevel: 6,
+   319→    duration: "4 Years (8 Semesters, 144-150 units)",
+   320→    alignedTracks: ["STEM"],
+   321→    relatedSubjects: ["Science", "Mathematics", "Chemistry"],
+   322→    coeField: "Biology",
+   323→    professionalLicense: "No government licensure; eligible for various science certifications",
+   324→    guidelines: [
+   325→      "Per CMO No. 44, s. 2017, BSBio covers botany, zoology, microbiology, genetics, and ecology.",
+   326→      "Complete a thesis or research project aligned with CHED's research outcomes.",
+   327→      "Graduates often proceed to medical school or graduate studies per CHED's ladderized pathway.",
+   328→      "Strong SHS science performance is critical per CHED admission guidelines.",
+   329→      "CHED encourages participation in research and scientific conferences during the program.",
+   330→    ],
+   331→  },
+   332→  "BS Mathematics": {
+   333→    cmo: "CMO No. 44, s. 2017",
+   334→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Mathematics (BSMath)",
+   335→    pqfLevel: 6,
+   336→    duration: "4 Years (8 Semesters, 144-150 units)",
+   337→    alignedTracks: ["STEM"],
+   338→    relatedSubjects: ["Mathematics", "Science", "English"],
+   339→    coeField: "Mathematics",
+   340→    professionalLicense: "No government licensure; eligible for actuarial/data science certifications",
+   341→    guidelines: [
+   342→      "Per CHED policies, BSMath requires exceptional SHS mathematics performance.",
+   343→      "Complete core courses in analysis, algebra, statistics, and applied mathematics.",
+   344→      "Graduates often pursue MS/PhD or enter actuarial science, data science, or teaching.",
+   345→      "CHED encourages research output and publication during the program.",
+   346→      "Strong STEM track with high math grades is the standard admission pathway.",
+   347→    ],
+   348→  },
+   349→  "BS Physics": {
+   350→    cmo: "CMO No. 44, s. 2017",
+   351→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Physics (BSPhysics)",
+   352→    pqfLevel: 6,
+   353→    duration: "4 Years (8 Semesters, 144-150 units)",
+   354→    alignedTracks: ["STEM"],
+   355→    relatedSubjects: ["Science", "Mathematics", "Physics"],
+   356→    coeField: "Physics",
+   357→    professionalLicense: "No government licensure; eligible for research/industry certifications",
+   358→    guidelines: [
+   359→      "Per CHED policies, BSPhysics requires exceptional STEM math and science performance.",
+   360→      "Complete core courses in classical mechanics, quantum mechanics, electromagnetism, and thermodynamics.",
+   361→      "Graduates often pursue graduate studies or enter semiconductor/research industries.",
+   362→      "CHED Centers of Excellence in Physics (e.g., UP NIP, Ateneo) provide the strongest research environment.",
+   363→      "Strong SHS physics and calculus performance is critical per CHED admission guidelines.",
+   364→    ],
+   365→  },
+   366→  "BS Chemistry": {
+   367→    cmo: "CMO No. 44, s. 2017",
+   368→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Chemistry (BSChem)",
+   369→    pqfLevel: 6,
+   370→    duration: "4 Years (8 Semesters, 150+ units)",
+   371→    alignedTracks: ["STEM"],
+   372→    relatedSubjects: ["Science", "Chemistry", "Mathematics"],
+   373→    coeField: "Chemistry",
+   374→    professionalLicense: "Registered Chemist (PRC Board Examination per RA 10657)",
+   375→    guidelines: [
+   376→      "Per CHED policies and RA 10657, BSChem graduates must pass the PRC Licensure Examination for Chemists.",
+   377→      "Complete core courses in organic, inorganic, analytical, physical, and biochemistry.",
+   378→      "Complete a minimum of 240 hours of OJT in a CHED-accredited laboratory.",
+   379→      "Strong SHS chemistry and math performance is weighted heavily per CHED guidelines.",
+   380→      "CHED Centers of Excellence in Chemistry ensure curriculum and lab standards.",
+   381→    ],
+   382→  },
+   383→  "BS Accountancy": {
+   384→    cmo: "CMO No. 27, s. 2017",
+   385→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Accountancy (BSA)",
+   386→    pqfLevel: 6,
+   387→    duration: "5 Years (10 Semesters, 165-170 units)",
+   388→    alignedTracks: ["ABM"],
+   389→    relatedSubjects: ["Mathematics", "English", "Specialized Subjects"],
+   390→    coeField: "Accountancy",
+   391→    professionalLicense: "Certified Public Accountant (PRC CPA Board Examination)",
+   392→    guidelines: [
+   393→      "Per CMO No. 27, s. 2017, BSA is a 5-year program — the ABM strand is the primary CHED-aligned pathway.",
+   394→      "Graduates must pass the PRC Certified Public Accountant (CPA) Licensure Examination — one of the toughest in PH.",
+   395→      "Complete the required 150-unit education requirement to sit for the CPA board per CHED policy.",
+   396→      "Strong ABM performance in mathematics and specialized subjects is weighted heavily per CHED guidelines.",
+   397→      "CHED Centers of Excellence in Accountancy (e.g., UP, DLSU, UST) provide top CPA board preparation.",
+   398→    ],
+   399→  },
+   400→  "BS Business Administration": {
+   401→    cmo: "CMO No. 39, s. 2021",
+   402→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Business Administration (BSBA)",
+   403→    pqfLevel: 6,
+   404→    duration: "4 Years (8 Semesters, 144-150 units)",
+   405→    alignedTracks: ["ABM", "GAS"],
+   406→    relatedSubjects: ["Mathematics", "English", "Specialized Subjects"],
+   407→    coeField: "Business Administration",
+   408→    professionalLicense: "No government licensure; eligible for CMA, CFA, or other professional certifications",
+   409→    guidelines: [
+   410→      "Per CMO No. 39, s. 2021, BSBA offers majors in Marketing, Financial Management, Human Resource, and Operations.",
+   411→      "Complete a minimum of 300 hours of OJT in a business or corporate environment.",
+   412→      "CHED encourages specialization in high-demand areas: digital marketing, financial analytics, or supply chain.",
+   413→      "Strong ABM track performance aligns with CHED's program outcomes for business education.",
+   414→      "Industry certifications (CMA, CFA, SHRM) complement the BSBA degree per CHED guidance.",
+   415→    ],
+   416→  },
+   417→  "BS Marketing Management": {
+   418→    cmo: "CMO No. 39, s. 2021",
+   419→    cmoTitle: "Policies, Standards and Guidelines for BSBA major in Marketing Management",
+   420→    pqfLevel: 6,
+   421→    duration: "4 Years (8 Semesters, 144-150 units)",
+   422→    alignedTracks: ["ABM", "GAS"],
+   423→    relatedSubjects: ["English", "Mathematics", "Specialized Subjects"],
+   424→    coeField: "Business Administration",
+   425→    professionalLicense: "No government licensure; eligible for digital marketing certifications",
+   426→    guidelines: [
+   427→      "Per CMO No. 39, s. 2021, BSBA Marketing Management covers consumer behavior, market research, and digital marketing.",
+   428→      "Complete OJT in marketing, advertising, or brand management (minimum 300 hours).",
+   429→      "CHED encourages specialization in digital marketing and e-commerce — high-growth areas in PH.",
+   430→      "Strong communication and analytical skills developed in ABM/GAS align with CHED program outcomes.",
+   431→      "Industry certifications (Google Ads, HubSpot, Facebook Blueprint) complement the degree.",
+   432→    ],
+   433→  },
+   434→  "BS Finance": {
+   435→    cmo: "CMO No. 39, s. 2021",
+   436→    cmoTitle: "Policies, Standards and Guidelines for BSBA major in Financial Management",
+   437→    pqfLevel: 6,
+   438→    duration: "4 Years (8 Semesters, 144-150 units)",
+   439→    alignedTracks: ["ABM"],
+   440→    relatedSubjects: ["Mathematics", "English", "Specialized Subjects"],
+   441→    coeField: "Business Administration",
+   442→    professionalLicense: "No government licensure; eligible for CFA, CFP, or FRM certifications",
+   443→    guidelines: [
+   444→      "Per CMO No. 39, s. 2021, Financial Management covers investments, corporate finance, and risk management.",
+   445→      "Graduates often pursue the Chartered Financial Analyst (CFA) or Certified Financial Planner (CFP) certifications.",
+   446→      "Complete OJT in banking, investment, or corporate finance (minimum 300 hours).",
+   447→      "Strong ABM mathematics performance is weighted heavily per CHED guidelines.",
+   448→      "CHED encourages alignment with ASEAN finance qualifications for regional mobility.",
+   449→    ],
+   450→  },
+   451→  "BS Economics": {
+   452→    cmo: "CMO No. 23, s. 2018",
+   453→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Economics (BSEcon)",
+   454→    pqfLevel: 6,
+   455→    duration: "4 Years (8 Semesters, 144-150 units)",
+   456→    alignedTracks: ["ABM", "STEM"],
+   457→    relatedSubjects: ["Mathematics", "English", "Science"],
+   458→    coeField: "Economics",
+   459→    professionalLicense: "No government licensure; eligible for economic/finance certifications",
+   460→    guidelines: [
+   461→      "Per CHED policies, BSEcon covers microeconomics, macroeconomics, econometrics, and development economics.",
+   462→      "Strong quantitative skills from ABM or STEM are weighted heavily per CHED admission guidelines.",
+   463→      "Complete a thesis or research project aligned with CHED research outcomes.",
+   464→      "Graduates often pursue graduate studies or enter government (NEDA, BSP), banking, or consulting.",
+   465→      "CHED encourages participation in economic research and policy analysis.",
+   466→    ],
+   467→  },
+   468→  "BS Hospitality Management": {
+   469→    cmo: "CMO No. 24, s. 2015",
+   470→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Hospitality Management (BSHM)",
+   471→    pqfLevel: 6,
+   472→    duration: "4 Years (8 Semesters, 144-150 units)",
+   473→    alignedTracks: ["ABM", "GAS", "TVL-HE"],
+   474→    relatedSubjects: ["English", "Specialized Subjects", "Mathematics"],
+   475→    coeField: "Hospitality Management",
+   476→    professionalLicense: "No government licensure; eligible for hospitality certifications (AHLEI)",
+   477→    guidelines: [
+   478→      "Per CMO No. 24, s. 2015, BSHM covers lodging, food and beverage, events, and tourism operations.",
+   479→      "Complete 600 hours of OJT in CHED-accredited hospitality establishments.",
+   480→      "CHED encourages international internships (e.g., US J1, Singapore) for global exposure.",
+   481→      "Industry certifications (AHLEI, ServSafe) complement the BSHM degree per CHED guidance.",
+   482→      "Strong communication skills from ABM/HUMSS/GAS align with CHED program outcomes.",
+   483→    ],
+   484→  },
+   485→  "BS Tourism Management": {
+   486→    cmo: "CMO No. 24, s. 2015",
+   487→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Tourism Management (BSTM)",
+   488→    pqfLevel: 6,
+   489→    duration: "4 Years (8 Semesters, 144-150 units)",
+   490→    alignedTracks: ["ABM", "GAS", "TVL-HE"],
+   491→    relatedSubjects: ["English", "Specialized Subjects", "Filipino"],
+   492→    coeField: "Tourism Management",
+   493→    professionalLicense: "No government licensure; eligible for tourism/guide certifications (DOT)",
+   494→    guidelines: [
+   495→      "Per CMO No. 24, s. 2015, BSTM covers tourism planning, travel operations, and destination management.",
+   496→      "Complete 600 hours of OJT in CHED-accredited tourism establishments.",
+   497→      "CHED encourages language proficiency (Mandarin, Korean, Japanese, Spanish) for global competitiveness.",
+   498→      "DOT-accredited tour guide certifications complement the BSTM degree.",
+   499→      "Strong communication and cultural skills align with CHED program outcomes.",
+   500→    ],
+   501→  },
+   502→  "AB Psychology": {
+   503→    cmo: "CMO No. 34, s. 2021",
+   504→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Arts in Psychology (ABPsych)",
+   505→    pqfLevel: 6,
+   506→    duration: "4 Years (8 Semesters, 126-144 units)",
+   507→    alignedTracks: ["HUMSS", "STEM"],
+   508→    relatedSubjects: ["English", "Science", "Mathematics", "Filipino"],
+   509→    coeField: "Psychology",
+   510→    professionalLicense: "Registered Psychologist / Psychometrician (PRC Board per RA 10029)",
+   511→    guidelines: [
+   512→      "Per CMO No. 34, s. 2021, AB/BS Psychology covers abnormal, clinical, developmental, and social psychology.",
+   513→      "Graduates may take the PRC Psychometrician Board Exam (eligible after graduation) and Psychologist Board Exam (with master's).",
+   514→      "Complete a supervised practicum in clinical, industrial, or educational settings per CHED requirements.",
+   515→      "HUMSS or STEM tracks both align with CHED admission guidelines for psychology.",
+   516→      "CHED Centers of Excellence in Psychology ensure curriculum alignment with RA 10029.",
+   517→    ],
+   518→  },
+   519→  "AB Political Science": {
+   520→    cmo: "CMO No. 29, s. 2021",
+   521→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Arts in Political Science (AB PolSci)",
+   522→    pqfLevel: 6,
+   523→    duration: "4 Years (8 Semesters, 126-144 units)",
+   524→    alignedTracks: ["HUMSS", "GAS"],
+   525→    relatedSubjects: ["English", "Filipino", "Specialized Subjects"],
+   526→    coeField: "Political Science",
+   527→    professionalLicense: "No government licensure; common pre-law pathway",
+   528→    guidelines: [
+   529→      "Per CHED policies, AB Political Science is a common pre-law pathway covering government, public policy, and law.",
+   530→      "Strong HUMSS performance in English and social sciences aligns with CHED program outcomes.",
+   531→      "Complete a thesis or research project aligned with CHED research outcomes.",
+   532→      "Graduates often pursue law school or graduate studies in public administration.",
+   533→      "CHED encourages participation in debate, model UN, and policy research.",
+   534→    ],
+   535→  },
+   536→  "AB Communication": {
+   537→    cmo: "CMO No. 27, s. 2018",
+   538→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Arts in Communication (ABComm)",
+   539→    pqfLevel: 6,
+   540→    duration: "4 Years (8 Semesters, 126-144 units)",
+   541→    alignedTracks: ["HUMSS", "GAS"],
+   542→    relatedSubjects: ["English", "Filipino", "Specialized Subjects"],
+   543→    coeField: "Communication",
+   544→    professionalLicense: "No government licensure; eligible for media/broadcasting certifications",
+   545→    guidelines: [
+   546→      "Per CMO No. 27, s. 2018, AB Communication covers journalism, broadcasting, development communication, and new media.",
+   547→      "Complete OJT in media, corporate communications, or advertising (minimum 300 hours).",
+   548→      "Strong HUMSS performance in English and Filipino aligns with CHED program outcomes.",
+   549→      "CHED encourages building a portfolio across print, broadcast, and digital media.",
+   550→      "Industry certifications in digital marketing and content creation complement the degree.",
+   551→    ],
+   552→  },
+   553→  "AB English": {
+   554→    cmo: "CMO No. 23, s. 2018",
+   555→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Arts in English (AB English)",
+   556→    pqfLevel: 6,
+   557→    duration: "4 Years (8 Semesters, 126-144 units)",
+   558→    alignedTracks: ["HUMSS", "GAS"],
+   559→    relatedSubjects: ["English", "Filipino", "Specialized Subjects"],
+   560→    coeField: "English Language / Literature",
+   561→    professionalLicense: "Eligible for LET (teachers); TESOL/TEFL certifications",
+   562→    guidelines: [
+   563→      "Per CHED policies, AB English covers linguistics, literature, and language education.",
+   564→      "Graduates often take the Licensure Examination for Teachers (LET) for English specialization.",
+   565→      "Strong HUMSS performance in English aligns with CHED program outcomes.",
+   566→      "Complete a thesis or research project aligned with CHED research outcomes.",
+   567→      "CHED encourages TESOL/TEFL certification for global English teaching opportunities.",
+   568→    ],
+   569→  },
+   570→  "AB History": {
+   571→    cmo: "CMO No. 23, s. 2018",
+   572→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Arts in History (AB History)",
+   573→    pqfLevel: 6,
+   574→    duration: "4 Years (8 Semesters, 126-144 units)",
+   575→    alignedTracks: ["HUMSS", "GAS"],
+   576→    relatedSubjects: ["English", "Filipino", "Specialized Subjects"],
+   577→    coeField: "History",
+   578→    professionalLicense: "No government licensure; eligible for teaching (LET) or archival certifications",
+   579→    guidelines: [
+   580→      "Per CHED policies, AB History covers Philippine, Asian, and world history, historiography, and research methods.",
+   581→      "Strong HUMSS performance in social studies aligns with CHED program outcomes.",
+   582→      "Complete a thesis or research project aligned with CHED research outcomes.",
+   583→      "Graduates often pursue teaching (with LET), law, or graduate studies.",
+   584→      "CHED encourages engagement with the National Historical Commission and archives.",
+   585→    ],
+   586→  },
+   587→  "Bachelor of Laws (pre-law)": {
+   588→    cmo: "CMO No. 09, s. 2021",
+   589→    cmoTitle: "Policies, Standards and Guidelines for the Juris Doctor (JD) Program",
+   590→    pqfLevel: 7,
+   591→    duration: "4 Years (8 Semesters, 120+ units) after any bachelor's degree",
+   592→    alignedTracks: ["HUMSS", "ABM"],
+   593→    relatedSubjects: ["English", "Filipino", "Specialized Subjects"],
+   594→    coeField: "Law / Jurisprudence",
+   595→    professionalLicense: "Lawyer (Philippine Bar Examination administered by SC)",
+   596→    guidelines: [
+   597→      "Per CMO No. 09, s. 2021, the Juris Doctor (JD) is a graduate program requiring any bachelor's degree first.",
+   598→      "AB Political Science, AB English, AB History, or ABM Accountancy are common CHED-aligned pre-law pathways.",
+   599→      "Graduates must pass the Philippine Bar Examination administered by the Supreme Court.",
+   600→      "Strong analytical, writing, and communication skills developed in HUMSS/ABM align with CHED outcomes.",
+   601→      "CHED-recognized law schools (with Centers of Excellence in Law) provide the strongest bar preparation.",
+   602→    ],
+   603→  },
+   604→  "Bachelor of Elementary Education": {
+   605→    cmo: "CMO No. 77, s. 2017",
+   606→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Elementary Education (BEEd)",
+   607→    pqfLevel: 6,
+   608→    duration: "4 Years (8 Semesters, 144-150 units)",
+   609→    alignedTracks: ["HUMSS", "GAS"],
+   610→    relatedSubjects: ["English", "Filipino", "Mathematics", "Science"],
+   611→    coeField: "Teacher Education (Elementary)",
+   612→    professionalLicense: "Licensed Professional Teacher (PRC LET — Elementary level)",
+   613→    guidelines: [
+   614→      "Per CMO No. 77, s. 2017, BEEd prepares graduates to teach all elementary subjects.",
+   615→      "Graduates must pass the PRC Licensure Examination for Teachers (LET) — Elementary level.",
+   616→      "Complete a minimum of 12 weeks of practice teaching in a CHED-recognized elementary school.",
+   617→      "Strong HUMSS/GAS performance across all subjects aligns with CHED program outcomes.",
+   618→      "CHED Centers of Excellence in Teacher Education ensure LET readiness.",
+   619→    ],
+   620→  },
+   621→  "Bachelor of Secondary Education": {
+   622→    cmo: "CMO No. 75, s. 2017",
+   623→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Secondary Education (BSEd)",
+   624→    pqfLevel: 6,
+   625→    duration: "4 Years (8 Semesters, 144-150 units)",
+   626→    alignedTracks: ["HUMSS", "GAS", "STEM"],
+   627→    relatedSubjects: ["English", "Filipino", "Mathematics", "Science", "Specialized Subjects"],
+   628→    coeField: "Teacher Education (Secondary)",
+   629→    professionalLicense: "Licensed Professional Teacher (PRC LET — Secondary level)",
+   630→    guidelines: [
+   631→      "Per CMO No. 75, s. 2017, BSEd offers specializations (English, Math, Science, Social Studies, Filipino, etc.).",
+   632→      "Graduates must pass the PRC Licensure Examination for Teachers (LET) — Secondary level.",
+   633→      "Complete a minimum of 12 weeks of practice teaching in a CHED-recognized secondary school.",
+   634→      "STEM track is recommended for BSEd Math/Science specializations per CHED guidelines.",
+   635→      "CHED Centers of Excellence in Teacher Education ensure LET readiness.",
+   636→    ],
+   637→  },
+   638→  "BS Social Work": {
+   639→    cmo: "CMO No. 13, s. 2018",
+   640→    cmoTitle: "Policies, Standards and Guidelines for the Bachelor of Science in Social Work (BSSW)",
+   641→    pqfLevel: 6,
+   642→    duration: "4 Years (8 Semesters, 144-150 units)",
+   643→    alignedTracks: ["HUMSS", "GAS"],
+   644→    relatedSubjects: ["English", "Filipino", "Specialized Subjects"],
+   645→    coeField: "Social Work",
+   646→    professionalLicense: "Registered Social Worker (PRC Board Examination per RA 4373)",
+   647→    guidelines: [
+   648→      "Per CMO No. 13, s. 2018, BSSW covers human behavior, social welfare, and community development.",
+   649→      "Graduates must pass the PRC Licensure Examination for Social Workers.",
+   650→      "Complete 1,000 hours of supervised field instruction in CHED-accredited agencies per the CMO.",
+   651→      "Strong HUMSS performance in social sciences aligns with CHED program outcomes.",
+   652→      "CHED ensures curriculum alignment with RA 4373 and international social work standards.",
+   653→    ],
+   654→  },
+   655→  "BS Entertainment and Multimedia Computing": {
+   656→    cmo: "CMO No. 50, s. 2017",
+   657→    cmoTitle: "Policies, Standards and Guidelines for the BS in Entertainment and Multimedia Computing (BSEMC)",
+   658→    pqfLevel: 6,
+   659→    duration: "4 Years (8 Semesters, 144-150 units)",
+   660→    alignedTracks: ["TVL-ICT", "STEM"],
+   661→    relatedSubjects: ["ICT", "Mathematics", "Arts", "English"],
+   662→    coeField: "IT Education / Digital Arts",
+   663→    professionalLicense: "No government licensure; eligible for game/digital media certifications",
+   664→    guidelines: [
+   665→      "Per CMO No. 50, s. 2017, BSEMC offers specializations in Digital Animation and Game Development.",
+   666→      "Complete a capstone project (game or animation) as required by the CMO.",
+   667→      "Strong ICT and arts performance from TVL-ICT or STEM aligns with CHED program outcomes.",
+   668→      "Industry certifications in Unity, Unreal, or Adobe complement the degree.",
+   669→      "CHED encourages building a portfolio for global game and animation industry opportunities.",
+   670→    ],
+   671→  },
+   672→  "BS Industrial Technology": {
+   673→    cmo: "CMO No. 50, s. 2017",
+   674→    cmoTitle: "Policies, Standards and Guidelines for the BS in Industrial Technology (BSIT-IndTech)",
+   675→    pqfLevel: 6,
+   676→    duration: "4 Years (8 Semesters, 144-150 units)",
+   677→    alignedTracks: ["TVL", "GAS"],
+   678→    relatedSubjects: ["ICT", "Mathematics", "Science", "Specialized Subjects"],
+   679→    coeField: "Industrial Technology",
+   680→    professionalLicense: "Eligible for TESDA/industry certifications; no government licensure",
+   681→    guidelines: [
+   682→      "Per CHED policies, BS Industrial Technology covers electronics, automotive, electrical, and civil technology.",
+   683→      "Complete OJT aligned with TESDA and CHED requirements (minimum 300 hours).",
+   684→      "Strong TVL performance in specialized technical subjects aligns with CHED program outcomes.",
+   685→      "Graduates often pursue TESDA NC certifications to complement the degree.",
+   686→      "CHED encourages ladderized education — TVL graduates may articulate into BSIT.",
+   687→    ],
+   688→  },
+   689→  "BS Electronics Technology": {
+   690→    cmo: "CMO No. 50, s. 2017",
+   691→    cmoTitle: "Policies, Standards and Guidelines for BS in Electronics Technology (BSEST)",
+   692→    pqfLevel: 6,
+   693→    duration: "4 Years (8 Semesters, 144-150 units)",
+   694→    alignedTracks: ["TVL-ICT", "STEM"],
+   695→    relatedSubjects: ["ICT", "Mathematics", "Science"],
+   696→    coeField: "Electronics / Industrial Technology",
+   697→    professionalLicense: "Eligible for TESDA NC certifications; may pursue ECT board exam",
+   698→    guidelines: [
+   699→      "Per CHED policies, BS Electronics Technology covers electronic circuits, microprocessors, and industrial electronics.",
+   700→      "Complete OJT aligned with TESDA and CHED requirements (minimum 300 hours).",
+   701→      "Strong TVL-ICT or STEM performance aligns with CHED program outcomes.",
+   702→      "Graduates may pursue TESDA NC II/III or the PRC Electronics Technician (ECT) board exam.",
+   703→      "CHED encourages ladderized articulation from TVL-ICT strand.",
+   704→    ],
+   705→  },
+   706→};
+   707→
+   708→/** Get CHED info for a program, with a sensible default fallback */
+   709→export function getChedInfo(program: string): ChedProgramInfo {
+   710→  return (
+   711→    CHED_PROGRAM_INFO[program] || {
+   712→      cmo: "Refer to latest CHED CMO",
+   713→      cmoTitle:
+   714→        "Policies, Standards and Guidelines for this program — consult the CHED website for the specific CMO.",
+   715→      pqfLevel: 6,
+   716→      duration: "4 Years (8 Semesters)",
+   717→      alignedTracks: ["STEM", "ABM", "HUMSS", "TVL", "GAS"],
+   718→      relatedSubjects: ["English", "Mathematics", "Science", "Specialized Subjects"],
+   719→      guidelines: [
+   720→        "Consult the specific CHED Memorandum Order (CMO) governing this program for full policies and standards.",
+   721→        "Complete the CHED-mandated General Education Curriculum (GEC) per CMO No. 20, s. 2013.",
+   722→        "Fulfill the Outcomes-Based Education (OBE) requirements per CMO No. 46, s. 2012.",
+   723→        "Complete NSTP (6 units) per RA 9163 and the required OJT/practicum hours.",
+   724→        "Check the CHED list of Centers of Excellence for recommended HEIs offering this program.",
+   725→      ],
+   726→    }
+   727→  );
+   728→}
+   729→
+   730→/**
+   731→ * Compute CHED alignment between a student's track and a program.
+   732→ * Returns a 0-100 score and the alignment status.
+   733→ */
+   734→export function computeChedTrackAlignment(
+   735→  studentTrack: string,
+   736→  program: string
+   737→): { score: number; aligned: boolean; status: "Aligned" | "Adjacent" | "Not Aligned" } {
+   738→  const info = getChedInfo(program);
+   739→  const normalizedStudent = normalizeTrack(studentTrack);
+   740→
+   741→  // Direct match
+   742→  if (info.alignedTracks.some((t) => normalizeTrack(t) === normalizedStudent)) {
+   743→    return { score: 100, aligned: true, status: "Aligned" };
+   744→  }
+   745→
+   746→  // Partial / strand-level match (e.g., student STEM vs program wanting TVL-ICT)
+   747→  const studentHasStrand = normalizedStudent.includes("-");
+   748→  const trackOnly = studentHasStrand ? normalizedStudent.split("-")[0] : normalizedStudent;
+   749→  if (info.alignedTracks.some((t) => normalizeTrack(t).split("-")[0] === trackOnly)) {
+   750→    return { score: 65, aligned: true, status: "Adjacent" };
+   751→  }
+   752→
+   753→  // No alignment
+   754→  return { score: 30, aligned: false, status: "Not Aligned" };
+   755→}
+   756→

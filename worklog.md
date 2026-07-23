@@ -337,3 +337,30 @@ Stage Summary:
 - File edited: src/components/student/history.tsx (DialogContent width override + internal readability refinements).
 - Root cause: tailwind-merge responsive-group mismatch — `max-w-5xl` did not override the base `sm:max-w-lg`. Fixed by matching the `sm:` prefix.
 - Result: modal is now 1152px wide (landscape), two columns read clearly, decision path is scannable instead of cramped monospace. Lint clean; browser-verified.
+
+---
+Task ID: ched-compliance-showcase
+Agent: main (Z.ai Code)
+Task: Showcase CHED compliance on the system — build a dedicated, prominent CHED Compliance page.
+
+Work Log:
+- Audited existing CHED assets: src/lib/ml/ched-data.ts exports CHED_PROGRAM_INFO (30+ programs with CMO/PQF/duration/tracks/subjects/guidelines), CHED_GENERAL_GUIDELINES, getChedInfo(), computeChedTrackAlignment(). The recommendation result already includes a rich `ched` object but it was only visible buried inside individual recommendation cards.
+- Decided to build a dedicated, prominent CHED Compliance page (route `student-ched`) that surfaces CHED alignment as a first-class feature rather than a footnote on recommendations.
+- Added route `student-ched` to src/lib/stores/router-store.ts Route union type.
+- Created src/components/student/ched-compliance.tsx with five sections:
+  1. Hero — explains what CHED compliance means, lists the 4 governing CMO references (CMO No. 23 s.2016 PQF, CMO No. 46 s.2012 OBE, CMO No. 20 s.2013 GEC, DepEd DO No. 36 s.2016 SHS) as neutral pills. Uses icon-tile + eyebrow-strong + font-display heading + hero-shadow.
+  2. Personalized compliance summary — pulls the student's most recent recommendation with CHED data, shows overall compliance % ring + track alignment % with status badges (success/warning/danger), subject compliance grid (Met/Not Met), and the CHED summary sentence. Falls back to an empty-state card with a "Get Recommendation" CTA if no recommendation exists yet.
+  3. Track coverage stat cards — 4 stat-tiles (Your Track, Aligned Programs count, Adjacent count, Track Coverage %) computed by running computeChedTrackAlignment across all 30+ CHED programs. Uses semantic icon-tile variants (neutral/success/warning/info).
+  4. Program directory — searchable (by program name, CMO, or track) two-column grid of all CHED-recognized programs. Each card is expandable (chevron toggle) to reveal: CMO title, PQF level, duration, aligned SHS tracks (as pills), related subjects (as pills), professional license, COE/COD field, and numbered program-specific guidelines. Each card shows the student's live track-alignment status badge (Aligned/Adjacent/Not Aligned with score).
+  5. General CHED requirements — two-column grid of the 6 CHED_GENERAL_GUIDELINES with success-green check icons.
+  6. Reference footer — quiet info note citing the CMO/PQF/DepEd sources and the benchmark disclaimer.
+- Wired into src/app/page.tsx: added StudentChedCompliance import, Landmark icon to lucide imports, `student-ched` nav item (placed after History, before Survey), title/subtitle metadata, and the route render case.
+- Removed unused CHED_TRACK_ALIGNMENT import to keep lint clean.
+- Ran `npx eslint` on ched-compliance.tsx, page.tsx, router-store.ts → all clean (zero errors, zero warnings).
+- Browser-verified end-to-end: logged in as student (Maria) → clicked "CHED Compliance" nav item → page rendered with hero, CMO reference pills, track coverage stats (STEM → 21 aligned, 60% coverage), program directory (32 program mentions), and general requirements. No console errors, no runtime errors.
+- VLM audit (z-ai vision) confirmed: premium university-system aesthetic, hero clearly defines CHED compliance, stat cards exceptionally readable, program directory well-organized with intuitive expandable cards, no cramped sections. Expanded card detail (CMO title, PQF, duration, tracks, subjects, guidelines) renders cleanly with good spacing and typography.
+
+Stage Summary:
+- Files created: src/components/student/ched-compliance.tsx (new, ~360 lines).
+- Files edited: src/lib/stores/router-store.ts (added `student-ched` route), src/app/page.tsx (import, Landmark icon, nav item, title, render case).
+- Result: CHED compliance is now a first-class, prominent feature with its own dedicated page accessible from the student sidebar. The page showcases: (a) what CHED compliance means with real CMO references, (b) the student's personalized compliance summary from their latest recommendation, (c) live track-coverage stats across all 30+ CHED-recognized programs, (d) a searchable, expandable directory of every CHED-recognized program with full CMO/PQF/duration/tracks/subjects/guidelines, and (e) the general CHED requirements all programs share. Lint clean; browser-verified; VLM-confirmed premium quality.

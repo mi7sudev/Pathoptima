@@ -15,6 +15,7 @@ export type Route =
   | "student-survey"
   | "student-history"
   | "student-notifications"
+  | "student-ched"
   // admin
   | "admin-dashboard"
   | "admin-users"
