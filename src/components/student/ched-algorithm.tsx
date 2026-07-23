@@ -327,14 +327,35 @@ export function StudentChedAlgorithm() {
           {/* Final blend note */}
           <div className="mt-4 p-4 rounded-lg border border-border bg-background/70">
             <div className="eyebrow flex items-center gap-1.5 mb-2">
-              <GitBranch className="w-3 h-3" /> Final Blending
+              <GitBranch className="w-3 h-3" /> Final Blending (Three Signals)
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed mb-3">
+              The final confidence blends three independent signals, so no single source can
+              dominate a recommendation:
+            </p>
+            <div className="grid sm:grid-cols-3 gap-2 mb-3">
+              <div className="rounded-md border border-border bg-secondary/40 px-3 py-2">
+                <div className="text-[0.6875rem] font-semibold text-foreground">ML Model</div>
+                <div className="font-mono text-xs text-muted-foreground">weight 0.20</div>
+                <div className="text-[0.625rem] text-muted-foreground/80 mt-0.5">Statistical pattern-match on grades &amp; track</div>
+              </div>
+              <div className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2">
+                <div className="text-[0.6875rem] font-semibold text-foreground">CHED Algorithm</div>
+                <div className="font-mono text-xs text-muted-foreground">weight 0.45</div>
+                <div className="text-[0.625rem] text-muted-foreground/80 mt-0.5">Policy-grounded academic readiness (this page)</div>
+              </div>
+              <div className="rounded-md border border-border bg-secondary/40 px-3 py-2">
+                <div className="text-[0.6875rem] font-semibold text-foreground">Interest &amp; Aptitude</div>
+                <div className="font-mono text-xs text-muted-foreground">weight 0.35</div>
+                <div className="text-[0.625rem] text-muted-foreground/80 mt-0.5">RIASEC + goals + strengths + values</div>
+              </div>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              The CHED score (0–100) is blended with the Decision Tree model's statistical confidence:
-              <span className="font-mono text-foreground/90"> final = ML × 0.60 + CHED × 0.40</span>.
-              When Stage 1 (eligibility gate) fails, the final confidence is further penalized by 30%.
-              This ensures CHED's policy framework carries real weight in the ranking — recommendations
-              cannot override CHED's track-strand eligibility rules.
+              <span className="font-mono text-foreground/90">final = ML × 0.20 + CHED × 0.45 + Profile × 0.35</span>.
+              When the student has not yet completed the interest profile, the system falls back to
+              <span className="font-mono text-foreground/90"> ML × 0.60 + CHED × 0.40</span>. When Stage 1
+              (eligibility gate) fails, the final confidence is further penalized by 30% — recommendations
+              cannot override CHED&rsquo;s track-strand eligibility rules.
             </p>
           </div>
         </CardContent>

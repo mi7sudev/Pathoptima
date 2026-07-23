@@ -1,0 +1,720 @@
+     1→/**
+     2→ * PathOptima Multi-Dimensional Student Profile (v1.0)
+     3→ * =====================================================================
+     4→ *
+     5→ * Academic grades answer "CAN the student succeed in this program?"
+     6→ * This module answers the other two questions that matter equally:
+     7→ *
+     8→ *   1. Will they WANT to?      → RIASEC interests + career goals
+     9→ *   2. Are they naturally      → Self-assessed strengths + work values
+    10→ *      SUITED to it?
+    11→ *
+    12→ * The profile is collected through a 4-step evaluation wizard that
+    13→ * pops up before recommendation generation:
+    14→ *
+    15→ *   Step 1 — RIASEC Interest Inventory (Holland Code, same model as
+    16→ *            DepEd's National Career Assessment Examination / NCAE).
+    17→ *            6 Likert-scale items, one per RIASEC dimension.
+    18→ *   Step 2 — Career Goals (3 scenario-based questions mapping to
+    19→ *            career clusters).
+    20→ *   Step 3 — Strengths Self-Assessment (6 self-rated dimensions, 1-10).
+    21→ *   Step 4 — Work Values (rank/pick top 3 from 5 values).
+    22→ *
+    23→ * The resulting profile is scored against each program's target
+    24→ * profile (RIASEC code, career clusters, key strengths, work values)
+    25→ * to produce a 0-100 "Interest & Aptitude Fit" score. This score is
+    26→ * blended with the CHED academic-readiness score and the ML model's
+    27→ * statistical confidence in service.ts.
+    28→ */
+    29→
+    30→// ---------------------------------------------------------------------------
+    31→// Core types
+    32→// ---------------------------------------------------------------------------
+    33→
+    34→/** Holland RIASEC dimensions. */
+    35→export type RiasecDimension = "R" | "I" | "A" | "S" | "E" | "C";
+    36→
+    37→/** Self-assessed strength dimensions (1-10 scale). */
+    38→export type StrengthDimension =
+    39→  | "analytical"
+    40→  | "creative"
+    41→  | "interpersonal"
+    42→  | "technical"
+    43→  | "leadership"
+    44→  | "communication";
+    45→
+    46→/** Work value identifiers. */
+    47→export type WorkValueId =
+    48→  | "income"
+    49→  | "stability"
+    50→  | "impact"
+    51→  | "autonomy"
+    52→  | "balance";
+    53→
+    54→/** Career cluster identifiers. */
+    55→export type CareerClusterId =
+    56→  | "tech"
+    57→  | "business"
+    58→  | "health"
+    59→  | "education"
+    60→  | "arts"
+    61→  | "law"
+    62→  | "engineering"
+    63→  | "science";
+    64→
+    65→/** The full multi-dimensional student profile, stored as JSON. */
+    66→export type InterestProfile = {
+    67→  /** RIASEC dimension scores, each 0-100. */
+    68→  riasec: Record<RiasecDimension, number>;
+    69→  /** Career clusters the student aspires to (from the 3 scenario questions). */
+    70→  careerGoals: CareerClusterId[];
+    71→  /** Self-rated strengths, each 1-10. */
+    72→  strengths: Record<StrengthDimension, number>;
+    73→  /** Work values the student prioritized (top selections). */
+    74→  workValues: WorkValueId[];
+    75→  /** ISO timestamp of when the profile was last completed. */
+    76→  completedAt: string;
+    77→};
+    78→
+    79→/** Per-program target profile for scoring. */
+    80→export type ProgramProfile = {
+    81→  /** Top-3 RIASEC code, most important first. */
+    82→  riasecCode: RiasecDimension[];
+    83→  /** Career clusters this program leads into. */
+    84→  careerClusters: CareerClusterId[];
+    85→  /** Key strengths this program demands (top 3). */
+    86→  keyStrengths: StrengthDimension[];
+    87→  /** Work values this program's careers typically satisfy. */
+    88→  workValues: WorkValueId[];
+    89→};
+    90→
+    91→/** Result of matching a student profile against a program. */
+    92→export type ProfileMatchResult = {
+    93→  /** Overall interest & aptitude fit, 0-100. */
+    94→  overallScore: number;
+    95→  /** RIASEC interest alignment, 0-100. */
+    96→  riasecScore: number;
+    97→  /** Career-goals alignment, 0-100. */
+    98→  careerGoalsScore: number;
+    99→  /** Strengths alignment, 0-100. */
+   100→  strengthsScore: number;
+   101→  /** Work-values alignment, 0-100. */
+   102→  workValuesScore: number;
+   103→  /** Student's top-3 RIASEC dimensions (sorted desc). */
+   104→  studentRiasecTop3: RiasecDimension[];
+   105→  /** Program's RIASEC code for display. */
+   106→  programRiasecCode: RiasecDimension[];
+   107→  /** Human-readable summary. */
+   108→  summary: string;
+   109→  /** Per-component breakdown for UI display. */
+   110→  components: { label: string; value: string; raw: number }[];
+   111→};
+   112→
+   113→// ---------------------------------------------------------------------------
+   114→// Question definitions (consumed by the wizard UI)
+   115→// ---------------------------------------------------------------------------
+   116→
+   117→/** Likert scale shared by RIASEC questions. */
+   118→export const RIASEC_SCALE = [
+   119→  { value: 0, label: "Strongly Disagree" },
+   120→  { value: 25, label: "Disagree" },
+   121→  { value: 50, label: "Neutral" },
+   122→  { value: 75, label: "Agree" },
+   123→  { value: 100, label: "Strongly Agree" },
+   124→] as const;
+   125→
+   126→/** 6 RIASEC questions — one per dimension. */
+   127→export const RIASEC_QUESTIONS: {
+   128→  id: string;
+   129→  dimension: RiasecDimension;
+   130→  text: string;
+   131→}[] = [
+   132→  {
+   133→    id: "r1",
+   134→    dimension: "R",
+   135→    text: "I enjoy working with tools, machines, electronics, or building and fixing things with my hands.",
+   136→  },
+   137→  {
+   138→    id: "i1",
+   139→    dimension: "I",
+   140→    text: "I like analyzing complex problems, investigating how things work, and conducting research.",
+   141→  },
+   142→  {
+   143→    id: "a1",
+   144→    dimension: "A",
+   145→    text: "I express myself through art, music, writing, design, or other creative pursuits.",
+   146→  },
+   147→  {
+   148→    id: "s1",
+   149→    dimension: "S",
+   150→    text: "I enjoy helping, teaching, mentoring, and supporting other people.",
+   151→  },
+   152→  {
+   153→    id: "e1",
+   154→    dimension: "E",
+   155→    text: "I like leading teams, persuading others, organizing projects, and turning ideas into ventures.",
+   156→  },
+   157→  {
+   158→    id: "c1",
+   159→    dimension: "C",
+   160→    text: "I prefer organized, structured, detail-oriented work with clear systems, data, and procedures.",
+   161→  },
+   162→];
+   163→
+   164→/** RIASEC dimension metadata for display. */
+   165→export const RIASEC_META: Record<
+   166→  RiasecDimension,
+   167→  { name: string; full: string; color: string; icon: string }
+   168→> = {
+   169→  R: { name: "Realistic", full: "Hands-on · Technical · Mechanical", color: "#C44521", icon: "🔧" },
+   170→  I: { name: "Investigative", full: "Analytical · Scientific · Research", color: "#6B4A2B", icon: "🔬" },
+   171→  A: { name: "Artistic", full: "Creative · Design · Expression", color: "#E89B3C", icon: "🎨" },
+   172→  S: { name: "Social", full: "Teaching · Helping · Counseling", color: "#95271D", icon: "🤝" },
+   173→  E: { name: "Enterprising", full: "Leadership · Persuasion · Business", color: "#D4A537", icon: "📊" },
+   174→  C: { name: "Conventional", full: "Organized · Data · Detail-oriented", color: "#B33B2A", icon: "📋" },
+   175→};
+   176→
+   177→/** Career cluster metadata. */
+   178→export const CAREER_CLUSTERS: Record<
+   179→  CareerClusterId,
+   180→  { name: string; description: string }
+   181→> = {
+   182→  tech: { name: "Technology & Innovation", description: "Software, AI, data, digital products" },
+   183→  business: { name: "Business & Entrepreneurship", description: "Management, finance, marketing, ventures" },
+   184→  health: { name: "Healthcare & Life Sciences", description: "Medicine, nursing, pharmacy, wellness" },
+   185→  education: { name: "Education & Social Service", description: "Teaching, counseling, community work" },
+   186→  arts: { name: "Arts, Media & Communication", description: "Design, writing, film, journalism" },
+   187→  law: { name: "Law, Government & Public Service", description: "Law, politics, governance, advocacy" },
+   188→  engineering: { name: "Engineering & Infrastructure", description: "Civil, mechanical, electrical, architecture" },
+   189→  science: { name: "Science & Research", description: "Biology, chemistry, physics, mathematics" },
+   190→};
+   191→
+   192→/** Career-goal scenario questions. Each option maps to a career cluster. */
+   193→export const CAREER_GOAL_QUESTIONS: {
+   194→  id: string;
+   195→  question: string;
+   196→  options: { id: CareerClusterId; label: string; description: string }[];
+   197→}[] = [
+   198→  {
+   199→    id: "cg1",
+   200→    question: "Which kind of work environment excites you the most?",
+   201→    options: [
+   202→      { id: "tech", label: "A tech lab or startup", description: "Building software, apps, and digital systems" },
+   203→      { id: "business", label: "A business office or venture", description: "Running operations, finance, or a company" },
+   204→      { id: "health", label: "A hospital or clinic", description: "Caring for patients and advancing health" },
+   205→      { id: "arts", label: "A creative studio", description: "Designing, writing, or producing media" },
+   206→      { id: "engineering", label: "A field site or workshop", description: "Constructing, building, or engineering" },
+   207→      { id: "education", label: "A school or community center", description: "Teaching, mentoring, or social work" },
+   208→    ],
+   209→  },
+   210→  {
+   211→    id: "cg2",
+   212→    question: "What kind of problems do you most want to solve?",
+   213→    options: [
+   214→      { id: "science", label: "Scientific & research puzzles", description: "Discovering how the natural world works" },
+   215→      { id: "tech", label: "Technical & digital challenges", description: "Coding, automating, and optimizing systems" },
+   216→      { id: "law", label: "Social & legal issues", description: "Justice, policy, and public service" },
+   217→      { id: "business", label: "Business & market problems", description: "Strategy, growth, and economic value" },
+   218→      { id: "health", label: "Health & wellness problems", description: "Diagnosing, treating, and preventing" },
+   219→      { id: "arts", label: "Creative & communication challenges", description: "Storytelling, design, and expression" },
+   220→    ],
+   221→  },
+   222→  {
+   223→    id: "cg3",
+   224→    question: "Where do you see yourself 5 years after graduation?",
+   225→    options: [
+   226→      { id: "tech", label: "Building innovative tech products", description: "Software engineer, data scientist, developer" },
+   227→      { id: "business", label: "Leading a business or startup", description: "Manager, entrepreneur, consultant" },
+   228→      { id: "health", label: "Working in healthcare", description: "Nurse, pharmacist, medical technologist" },
+   229→      { id: "education", label: "Teaching or counseling", description: "Educator, guidance counselor, social worker" },
+   230→      { id: "law", label: "In law or public service", description: "Lawyer, public servant, policy analyst" },
+   231→      { id: "engineering", label: "Engineering large projects", description: "Engineer, architect, project lead" },
+   232→    ],
+   233→  },
+   234→];
+   235→
+   236→/** Strength dimension metadata. */
+   237→export const STRENGTH_DIMENSIONS: {
+   238→  id: StrengthDimension;
+   239→  label: string;
+   240→  description: string;
+   241→}[] = [
+   242→  { id: "analytical", label: "Analytical Thinking", description: "Logic, problem-solving, data analysis" },
+   243→  { id: "creative", label: "Creativity & Design", description: "Original ideas, visual thinking, innovation" },
+   244→  { id: "interpersonal", label: "Working with People", description: "Empathy, teamwork, relationship-building" },
+   245→  { id: "technical", label: "Technical & Hands-on", description: "Tools, machines, coding, building" },
+   246→  { id: "leadership", label: "Leadership & Initiative", description: "Decision-making, organizing, motivating" },
+   247→  { id: "communication", label: "Communication", description: "Writing, speaking, presenting clearly" },
+   248→];
+   249→
+   250→/** Work value metadata. */
+   251→export const WORK_VALUES: {
+   252→  id: WorkValueId;
+   253→  label: string;
+   254→  description: string;
+   255→}[] = [
+   256→  { id: "income", label: "High Income", description: "Earning potential and financial reward" },
+   257→  { id: "stability", label: "Job Stability", description: "Security, steady demand, long-term prospects" },
+   258→  { id: "impact", label: "Making an Impact", description: "Helping people and contributing to society" },
+   259→  { id: "autonomy", label: "Autonomy", description: "Independence, flexibility, self-direction" },
+   260→  { id: "balance", label: "Work-Life Balance", description: "Reasonable hours, personal time, low stress" },
+   261→];
+   262→
+   263→// ---------------------------------------------------------------------------
+   264→// Per-program target profiles
+   265→// ---------------------------------------------------------------------------
+   266→
+   267→export const PROGRAM_PROFILES: Record<string, ProgramProfile> = {
+   268→  "BS Computer Science": {
+   269→    riasecCode: ["I", "R", "C"],
+   270→    careerClusters: ["tech"],
+   271→    keyStrengths: ["analytical", "technical", "creative"],
+   272→    workValues: ["income", "autonomy", "balance"],
+   273→  },
+   274→  "BS Information Technology": {
+   275→    riasecCode: ["R", "I", "C"],
+   276→    careerClusters: ["tech"],
+   277→    keyStrengths: ["technical", "analytical", "communication"],
+   278→    workValues: ["income", "stability", "autonomy"],
+   279→  },
+   280→  "BS Information Systems": {
+   281→    riasecCode: ["I", "C", "E"],
+   282→    careerClusters: ["tech", "business"],
+   283→    keyStrengths: ["analytical", "leadership", "communication"],
+   284→    workValues: ["income", "autonomy", "balance"],
+   285→  },
+   286→  "BS Computer Engineering": {
+   287→    riasecCode: ["R", "I", "C"],
+   288→    careerClusters: ["engineering", "tech"],
+   289→    keyStrengths: ["analytical", "technical", "leadership"],
+   290→    workValues: ["income", "stability", "impact"],
+   291→  },
+   292→  "BS Civil Engineering": {
+   293→    riasecCode: ["R", "I", "C"],
+   294→    careerClusters: ["engineering"],
+   295→    keyStrengths: ["analytical", "technical", "leadership"],
+   296→    workValues: ["income", "stability", "impact"],
+   297→  },
+   298→  "BS Mechanical Engineering": {
+   299→    riasecCode: ["R", "I", "C"],
+   300→    careerClusters: ["engineering"],
+   301→    keyStrengths: ["analytical", "technical", "leadership"],
+   302→    workValues: ["income", "stability", "impact"],
+   303→  },
+   304→  "BS Electrical Engineering": {
+   305→    riasecCode: ["R", "I", "C"],
+   306→    careerClusters: ["engineering"],
+   307→    keyStrengths: ["analytical", "technical", "leadership"],
+   308→    workValues: ["income", "stability", "impact"],
+   309→  },
+   310→  "BS Electronics Engineering": {
+   311→    riasecCode: ["R", "I", "C"],
+   312→    careerClusters: ["engineering", "tech"],
+   313→    keyStrengths: ["analytical", "technical", "leadership"],
+   314→    workValues: ["income", "stability", "impact"],
+   315→  },
+   316→  "BS Architecture": {
+   317→    riasecCode: ["A", "R", "I"],
+   318→    careerClusters: ["engineering", "arts"],
+   319→    keyStrengths: ["creative", "analytical", "technical"],
+   320→    workValues: ["income", "autonomy", "impact"],
+   321→  },
+   322→  "BS Nursing": {
+   323→    riasecCode: ["S", "I", "R"],
+   324→    careerClusters: ["health"],
+   325→    keyStrengths: ["interpersonal", "analytical", "communication"],
+   326→    workValues: ["stability", "impact", "balance"],
+   327→  },
+   328→  "BS Medical Technology": {
+   329→    riasecCode: ["I", "S", "R"],
+   330→    careerClusters: ["health", "science"],
+   331→    keyStrengths: ["analytical", "interpersonal", "technical"],
+   332→    workValues: ["stability", "impact", "income"],
+   333→  },
+   334→  "BS Pharmacy": {
+   335→    riasecCode: ["I", "S", "C"],
+   336→    careerClusters: ["health", "science"],
+   337→    keyStrengths: ["analytical", "interpersonal", "technical"],
+   338→    workValues: ["stability", "income", "impact"],
+   339→  },
+   340→  "BS Biology": {
+   341→    riasecCode: ["I", "R", "A"],
+   342→    careerClusters: ["science", "health"],
+   343→    keyStrengths: ["analytical", "technical", "communication"],
+   344→    workValues: ["autonomy", "impact", "stability"],
+   345→  },
+   346→  "BS Chemistry": {
+   347→    riasecCode: ["I", "R", "C"],
+   348→    careerClusters: ["science"],
+   349→    keyStrengths: ["analytical", "technical", "communication"],
+   350→    workValues: ["autonomy", "stability", "impact"],
+   351→  },
+   352→  "BS Physics": {
+   353→    riasecCode: ["I", "R", "C"],
+   354→    careerClusters: ["science", "tech"],
+   355→    keyStrengths: ["analytical", "technical", "communication"],
+   356→    workValues: ["autonomy", "impact", "stability"],
+   357→  },
+   358→  "BS Mathematics": {
+   359→    riasecCode: ["I", "C", "A"],
+   360→    careerClusters: ["science", "tech"],
+   361→    keyStrengths: ["analytical", "technical", "creative"],
+   362→    workValues: ["autonomy", "income", "stability"],
+   363→  },
+   364→  "BS Accountancy": {
+   365→    riasecCode: ["C", "E", "I"],
+   366→    careerClusters: ["business"],
+   367→    keyStrengths: ["analytical", "technical", "leadership"],
+   368→    workValues: ["income", "stability", "autonomy"],
+   369→  },
+   370→  "BS Business Administration": {
+   371→    riasecCode: ["E", "C", "S"],
+   372→    careerClusters: ["business"],
+   373→    keyStrengths: ["leadership", "communication", "interpersonal"],
+   374→    workValues: ["income", "autonomy", "balance"],
+   375→  },
+   376→  "BS Marketing Management": {
+   377→    riasecCode: ["E", "S", "C"],
+   378→    careerClusters: ["business", "arts"],
+   379→    keyStrengths: ["leadership", "communication", "creative"],
+   380→    workValues: ["income", "autonomy", "balance"],
+   381→  },
+   382→  "BS Finance": {
+   383→    riasecCode: ["C", "E", "I"],
+   384→    careerClusters: ["business"],
+   385→    keyStrengths: ["analytical", "leadership", "technical"],
+   386→    workValues: ["income", "stability", "autonomy"],
+   387→  },
+   388→  "BS Economics": {
+   389→    riasecCode: ["I", "E", "C"],
+   390→    careerClusters: ["business", "science"],
+   391→    keyStrengths: ["analytical", "leadership", "communication"],
+   392→    workValues: ["income", "impact", "autonomy"],
+   393→  },
+   394→  "BS Hospitality Management": {
+   395→    riasecCode: ["S", "E", "C"],
+   396→    careerClusters: ["business"],
+   397→    keyStrengths: ["interpersonal", "communication", "leadership"],
+   398→    workValues: ["stability", "balance", "income"],
+   399→  },
+   400→  "BS Tourism Management": {
+   401→    riasecCode: ["S", "E", "C"],
+   402→    careerClusters: ["business"],
+   403→    keyStrengths: ["interpersonal", "communication", "leadership"],
+   404→    workValues: ["stability", "balance", "income"],
+   405→  },
+   406→  "AB Psychology": {
+   407→    riasecCode: ["S", "I", "A"],
+   408→    careerClusters: ["health", "education"],
+   409→    keyStrengths: ["interpersonal", "analytical", "communication"],
+   410→    workValues: ["impact", "balance", "stability"],
+   411→  },
+   412→  "AB Political Science": {
+   413→    riasecCode: ["S", "E", "I"],
+   414→    careerClusters: ["law"],
+   415→    keyStrengths: ["communication", "leadership", "analytical"],
+   416→    workValues: ["impact", "income", "stability"],
+   417→  },
+   418→  "AB Communication": {
+   419→    riasecCode: ["A", "S", "E"],
+   420→    careerClusters: ["arts", "education"],
+   421→    keyStrengths: ["communication", "creative", "interpersonal"],
+   422→    workValues: ["autonomy", "impact", "balance"],
+   423→  },
+   424→  "AB English": {
+   425→    riasecCode: ["A", "S", "I"],
+   426→    careerClusters: ["arts", "education"],
+   427→    keyStrengths: ["communication", "creative", "analytical"],
+   428→    workValues: ["autonomy", "impact", "balance"],
+   429→  },
+   430→  "AB History": {
+   431→    riasecCode: ["I", "S", "A"],
+   432→    careerClusters: ["education", "law"],
+   433→    keyStrengths: ["analytical", "communication", "creative"],
+   434→    workValues: ["autonomy", "stability", "impact"],
+   435→  },
+   436→  "Bachelor of Elementary Education": {
+   437→    riasecCode: ["S", "A", "C"],
+   438→    careerClusters: ["education"],
+   439→    keyStrengths: ["communication", "interpersonal", "creative"],
+   440→    workValues: ["stability", "impact", "balance"],
+   441→  },
+   442→  "Bachelor of Secondary Education": {
+   443→    riasecCode: ["S", "A", "I"],
+   444→    careerClusters: ["education"],
+   445→    keyStrengths: ["communication", "interpersonal", "analytical"],
+   446→    workValues: ["stability", "impact", "balance"],
+   447→  },
+   448→  "Bachelor of Laws (pre-law)": {
+   449→    riasecCode: ["E", "S", "I"],
+   450→    careerClusters: ["law"],
+   451→    keyStrengths: ["communication", "leadership", "analytical"],
+   452→    workValues: ["impact", "income", "stability"],
+   453→  },
+   454→  "BS Social Work": {
+   455→    riasecCode: ["S", "I", "E"],
+   456→    careerClusters: ["education", "health"],
+   457→    keyStrengths: ["interpersonal", "communication", "leadership"],
+   458→    workValues: ["impact", "stability", "balance"],
+   459→  },
+   460→  "BS Entertainment and Multimedia Computing": {
+   461→    riasecCode: ["A", "I", "R"],
+   462→    careerClusters: ["tech", "arts"],
+   463→    keyStrengths: ["creative", "analytical", "technical"],
+   464→    workValues: ["income", "autonomy", "balance"],
+   465→  },
+   466→  "BS Industrial Technology": {
+   467→    riasecCode: ["R", "I", "C"],
+   468→    careerClusters: ["engineering", "tech"],
+   469→    keyStrengths: ["technical", "analytical", "leadership"],
+   470→    workValues: ["stability", "income", "balance"],
+   471→  },
+   472→  "BS Electronics Technology": {
+   473→    riasecCode: ["R", "I", "C"],
+   474→    careerClusters: ["engineering", "tech"],
+   475→    keyStrengths: ["technical", "analytical", "communication"],
+   476→    workValues: ["stability", "income", "balance"],
+   477→  },
+   478→};
+   479→
+   480→// ---------------------------------------------------------------------------
+   481→// Scoring logic
+   482→// ---------------------------------------------------------------------------
+   483→
+   484→/** Weights for the 4 sub-scores within the overall profile fit. */
+   485→const SCORE_WEIGHTS = {
+   486→  riasec: 0.35,
+   487→  careerGoals: 0.25,
+   488→  strengths: 0.25,
+   489→  workValues: 0.15,
+   490→};
+   491→
+   492→/**
+   493→ * Compute the Interest & Aptitude Fit of a student profile against a program.
+   494→ * Returns sub-scores (each 0-100) and a weighted overall score (0-100).
+   495→ *
+   496→ * If the profile is null/undefined (student hasn't completed it yet), returns
+   497→ * null — the caller should fall back to the academic-only blend.
+   498→ */
+   499→export function computeProfileMatch(
+   500→  profile: InterestProfile | null | undefined,
+   501→  program: string
+   502→): ProfileMatchResult | null {
+   503→  if (!profile) return null;
+   504→
+   505→  const pp = PROGRAM_PROFILES[program];
+   506→  if (!pp) return null;
+   507→
+   508→  // --- RIASEC score (35%) ---
+   509→  // Weighted average of the student's scores on the program's top-3 dimensions.
+   510→  // First dimension carries 50% weight, second 30%, third 20%.
+   511→  const riasecWeights = [0.5, 0.3, 0.2];
+   512→  let riasecScore = 0;
+   513→  for (let i = 0; i < pp.riasecCode.length && i < 3; i++) {
+   514→    const dim = pp.riasecCode[i];
+   515→    const studentVal = profile.riasec[dim] ?? 0;
+   516→    riasecScore += studentVal * riasecWeights[i];
+   517→  }
+   518→  riasecScore = Math.round(Math.max(0, Math.min(100, riasecScore)));
+   519→
+   520→  // --- Career goals score (25%) ---
+   521→  // What fraction of the program's career clusters appear in the student's
+   522→  // aspirations? Baseline of 30 so unexplored areas aren't zeroed out.
+   523→  const studentClusters = new Set(profile.careerGoals || []);
+   524→  const programClusters = pp.careerClusters;
+   525→  const matchedClusters = programClusters.filter((c) => studentClusters.has(c));
+   526→  const clusterRatio =
+   527→    programClusters.length > 0
+   528→      ? matchedClusters.length / programClusters.length
+   529→      : 0;
+   530→  const careerGoalsScore = Math.round(30 + clusterRatio * 70);
+   531→
+   532→  // --- Strengths score (25%) ---
+   533→  // Average of the student's self-ratings (1-10) on the program's 3 key
+   534→  // strengths, scaled to 0-100.
+   535→  const strengthVals = pp.keyStrengths.map((s) => {
+   536→    const v = profile.strengths?.[s];
+   537→    return typeof v === "number" ? Math.max(0, Math.min(10, v)) : 5;
+   538→  });
+   539→  const avgStrength =
+   540→    strengthVals.length > 0
+   541→      ? strengthVals.reduce((a, b) => a + b, 0) / strengthVals.length
+   542→      : 5;
+   543→  const strengthsScore = Math.round((avgStrength / 10) * 100);
+   544→
+   545→  // --- Work values score (15%) ---
+   546→  // Same approach as career goals: fraction of program values in student's
+   547→  // selections, with a 30 baseline.
+   548→  const studentValues = new Set(profile.workValues || []);
+   549→  const programValues = pp.workValues;
+   550→  const matchedValues = programValues.filter((v) => studentValues.has(v));
+   551→  const valueRatio =
+   552→    programValues.length > 0
+   553→      ? matchedValues.length / programValues.length
+   554→      : 0;
+   555→  const workValuesScore = Math.round(30 + valueRatio * 70);
+   556→
+   557→  // --- Overall ---
+   558→  const overallScore = Math.round(
+   559→    riasecScore * SCORE_WEIGHTS.riasec +
+   560→      careerGoalsScore * SCORE_WEIGHTS.careerGoals +
+   561→      strengthsScore * SCORE_WEIGHTS.strengths +
+   562→      workValuesScore * SCORE_WEIGHTS.workValues
+   563→  );
+   564→
+   565→  // --- Student's top-3 RIASEC (for display) ---
+   566→  const studentRiasecTop3 = (Object.entries(profile.riasec) as [
+   567→    RiasecDimension,
+   568→    number
+   569→  ][])
+   570→    .sort((a, b) => b[1] - a[1])
+   571→    .slice(0, 3)
+   572→    .map(([dim]) => dim);
+   573→
+   574→  // --- Summary sentence ---
+   575→  const summary = buildSummary(
+   576→    riasecScore,
+   577→    careerGoalsScore,
+   578→    strengthsScore,
+   579→    workValuesScore,
+   580→    overallScore,
+   581→    studentRiasecTop3,
+   582→    pp.riasecCode,
+   583→    program,
+   584→    matchedClusters
+   585→  );
+   586→
+   587→  return {
+   588→    overallScore,
+   589→    riasecScore,
+   590→    careerGoalsScore,
+   591→    strengthsScore,
+   592→    workValuesScore,
+   593→    studentRiasecTop3,
+   594→    programRiasecCode: pp.riasecCode,
+   595→    summary,
+   596→    components: [
+   597→      {
+   598→        label: "RIASEC Interest Alignment",
+   599→        value: `${riasecScore} / 100 (weight 35%)`,
+   600→        raw: riasecScore,
+   601→      },
+   602→      {
+   603→        label: "Career Goals Alignment",
+   604→        value: `${careerGoalsScore} / 100 (weight 25%)`,
+   605→        raw: careerGoalsScore,
+   606→      },
+   607→      {
+   608→        label: "Strengths Alignment",
+   609→        value: `${strengthsScore} / 100 (weight 25%)`,
+   610→        raw: strengthsScore,
+   611→      },
+   612→      {
+   613→        label: "Work Values Alignment",
+   614→        value: `${workValuesScore} / 100 (weight 15%)`,
+   615→        raw: workValuesScore,
+   616→      },
+   617→    ],
+   618→  };
+   619→}
+   620→
+   621→function buildSummary(
+   622→  riasec: number,
+   623→  career: number,
+   624→  strengths: number,
+   625→  values: number,
+   626→  overall: number,
+   627→  studentTop3: RiasecDimension[],
+   628→  programCode: RiasecDimension[],
+   629→  program: string,
+   630→  matchedClusters: CareerClusterId[]
+   631→): string {
+   632→  const parts: string[] = [];
+   633→  const studentCode = studentTop3.join("");
+   634→  const progCode = programCode.join("");
+   635→
+   636→  parts.push(
+   637→    `Your Holland code is ${studentCode}; ${program}'s ideal profile is ${progCode}.`
+   638→  );
+   639→
+   640→  if (riasec >= 75) {
+   641→    parts.push("Your interests strongly match this program's domain.");
+   642→  } else if (riasec >= 55) {
+   643→    parts.push("Your interests partially align with this program.");
+   644→  } else {
+   645→    parts.push("Your interests differ from this program's typical domain.");
+   646→  }
+   647→
+   648→  if (matchedClusters.length > 0) {
+   649→    parts.push(
+   650→      `Your career aspirations include ${matchedClusters
+   651→        .map((c) => CAREER_CLUSTERS[c].name)
+   652→        .join(", ")}, which this program leads into.`
+   653→    );
+   654→  } else {
+   655→    parts.push("This program's career path is outside your stated aspirations.");
+   656→  }
+   657→
+   658→  if (strengths >= 75) {
+   659→    parts.push("Your self-assessed strengths are well-suited to this program.");
+   660→  } else if (strengths >= 55) {
+   661→    parts.push("Your strengths are a moderate fit for this program.");
+   662→  } else {
+   663→    parts.push("Developing the key strengths for this program would help you succeed.");
+   664→  }
+   665→
+   666→  parts.push(
+   667→    `Overall Interest & Aptitude Fit: ${overall}/100 (RIASEC ${riasec}, Goals ${career}, Strengths ${strengths}, Values ${values}).`
+   668→  );
+   669→
+   670→  return parts.join(" ");
+   671→}
+   672→
+   673→// ---------------------------------------------------------------------------
+   674→// Serialization helpers
+   675→// ---------------------------------------------------------------------------
+   676→
+   677→/** Serialize a profile to a JSON string for DB storage. */
+   678→export function serializeProfile(profile: InterestProfile): string {
+   679→  return JSON.stringify(profile);
+   680→}
+   681→
+   682→/** Parse a profile from a JSON string. Returns null on failure. */
+   683→export function parseProfile(raw: string | null | undefined): InterestProfile | null {
+   684→  if (!raw) return null;
+   685→  try {
+   686→    const obj = JSON.parse(raw);
+   687→    if (
+   688→      obj &&
+   689→      typeof obj === "object" &&
+   690→      obj.riasec &&
+   691→      obj.strengths &&
+   692→      Array.isArray(obj.careerGoals) &&
+   693→      Array.isArray(obj.workValues)
+   694→    ) {
+   695→      return obj as InterestProfile;
+   696→    }
+   697→    return null;
+   698→  } catch {
+   699→    return null;
+   700→  }
+   701→}
+   702→
+   703→/** Create a default/empty profile (all RIASEC at 50, strengths at 5, no goals/values). */
+   704→export function createEmptyProfile(): InterestProfile {
+   705→  return {
+   706→    riasec: { R: 50, I: 50, A: 50, S: 50, E: 50, C: 50 },
+   707→    careerGoals: [],
+   708→    strengths: {
+   709→      analytical: 5,
+   710→      creative: 5,
+   711→      interpersonal: 5,
+   712→      technical: 5,
+   713→      leadership: 5,
+   714→      communication: 5,
+   715→    },
+   716→    workValues: [],
+   717→    completedAt: new Date().toISOString(),
+   718→  };
+   719→}
+   720→
