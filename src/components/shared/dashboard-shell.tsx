@@ -166,31 +166,32 @@ export function DashboardShell({
       {/* Main */}
       <div className="flex-1 lg:ml-64 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="h-16 sticky top-0 z-30 glass border-b border-white/20 flex items-center justify-between px-4 sm:px-6">
+        <header className="h-16 sticky top-0 z-30 topbar-gradient border-b border-white/10 flex items-center justify-between px-4 sm:px-6 text-white">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setSidebarOpen(true)}>
+            <Button variant="ghost" size="icon" className="lg:hidden text-white hover:bg-white/15 hover:text-white" onClick={() => setSidebarOpen(true)}>
               <Menu className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-lg font-semibold leading-tight">{title}</h1>
-              {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
+              <h1 className="text-lg font-semibold leading-tight text-white drop-shadow-sm">{title}</h1>
+              {subtitle && <p className="text-xs text-white/75">{subtitle}</p>}
             </div>
           </div>
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
+              className="text-white hover:bg-white/15 hover:text-white"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               title="Toggle theme"
             >
               {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => navigate(isAdmin ? "admin-logs" : "student-notifications")} className="relative">
+            <Button variant="ghost" size="icon" className="text-white hover:bg-white/15 hover:text-white relative" onClick={() => navigate(isAdmin ? "admin-logs" : "student-notifications")}>
               <Bell className="w-4 h-4" />
-              <span className="absolute top-1 right-1 w-2 h-2 bg-pink-500 rounded-full" />
+              <span className="absolute top-1 right-1 w-2 h-2 bg-amber-300 rounded-full ring-2 ring-white/40" />
             </Button>
-            <Avatar className="w-8 h-8 cursor-pointer" onClick={() => navigate(isAdmin ? "admin-dashboard" : "student-profile")}>
-              <AvatarFallback className="gradient-primary text-white text-xs">
+            <Avatar className="w-8 h-8 cursor-pointer ring-2 ring-white/40" onClick={() => navigate(isAdmin ? "admin-dashboard" : "student-profile")}>
+              <AvatarFallback className="bg-white/20 text-white text-xs">
                 {user?.fullname?.charAt(0)?.toUpperCase() || "U"}
               </AvatarFallback>
             </Avatar>

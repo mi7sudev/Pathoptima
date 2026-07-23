@@ -63,30 +63,30 @@ export function LandingPage() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Navbar */}
-      <header className="sticky top-0 z-50 glass border-b border-white/20">
+      <header className="sticky top-0 z-50 topbar-gradient border-b border-white/10 text-white">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center glow-purple">
+            <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center ring-1 ring-white/30">
               <GraduationCap className="w-5 h-5 text-white" />
             </div>
             <div>
-              <span className="font-bold text-lg gradient-text">PathOptima</span>
+              <span className="font-bold text-lg text-white drop-shadow-sm">PathOptima</span>
             </div>
           </div>
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-            <a href="#features" className="text-muted-foreground hover:text-foreground transition-colors">Features</a>
-            <a href="#how" className="text-muted-foreground hover:text-foreground transition-colors">How It Works</a>
-            <a href="#tracks" className="text-muted-foreground hover:text-foreground transition-colors">Tracks</a>
+            <a href="#features" className="text-white/80 hover:text-white transition-colors">Features</a>
+            <a href="#how" className="text-white/80 hover:text-white transition-colors">How It Works</a>
+            <a href="#tracks" className="text-white/80 hover:text-white transition-colors">Tracks</a>
           </nav>
           <div className="flex items-center gap-2">
             {user ? (
-              <Button onClick={() => navigate(user.role === "ADMIN" ? "admin-dashboard" : "student-dashboard")} className="gradient-primary text-white hover:opacity-90">
+              <Button onClick={() => navigate(user.role === "ADMIN" ? "admin-dashboard" : "student-dashboard")} className="bg-white text-[#95271D] hover:bg-white/90 font-semibold">
                 Go to Dashboard <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
             ) : (
               <>
-                <Button variant="ghost" onClick={() => navigate("login")}>Sign In</Button>
-                <Button onClick={() => navigate("register")} className="gradient-primary text-white hover:opacity-90">
+                <Button variant="ghost" className="text-white hover:bg-white/15 hover:text-white" onClick={() => navigate("login")}>Sign In</Button>
+                <Button onClick={() => navigate("register")} className="bg-white text-[#95271D] hover:bg-white/90 font-semibold">
                   Get Started <ArrowRight className="w-4 h-4 ml-1" />
                 </Button>
               </>
