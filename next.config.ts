@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   reactStrictMode: false,
+  allowedDevOrigins: ["http://127.0.0.1", "http://localhost", "http://21.0.3.102"],
 };
 
 export default nextConfig;
