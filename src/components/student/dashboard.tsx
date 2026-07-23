@@ -86,7 +86,7 @@ export function StudentDashboard() {
       label: "Recommendations",
       value: recsCount,
       icon: Brain,
-      tone: "primary",
+      tone: "neutral",
       sub: recsCount > 0 ? "Generated to date" : "Not yet generated",
     },
     {
@@ -121,9 +121,10 @@ export function StudentDashboard() {
     switch (tone) {
       case "success": return "icon-tile-success";
       case "warning": return "icon-tile-warning";
-      case "danger": return "status-danger";
+      case "danger": return "icon-tile-warning";
       case "info": return "icon-tile-info";
-      default: return "icon-tile";
+      case "neutral": return "icon-tile-neutral";
+      default: return "icon-tile-neutral";
     }
   };
 
@@ -131,7 +132,7 @@ export function StudentDashboard() {
     <div className="space-y-6">
       {/* Welcome Card */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <Card className="glass-strong border-border card-shadow-lg overflow-hidden relative">
+        <Card className="glass-strong border-border hero-shadow overflow-hidden relative">
           <CardContent className="p-6 sm:p-8 relative">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
               <div>
@@ -189,13 +190,13 @@ export function StudentDashboard() {
           <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
             <Card className="glass border-border card-shadow stat-tile h-full">
               <CardContent className="p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-medium text-muted-foreground tracking-wide">{stat.label}</span>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="eyebrow">{stat.label}</span>
                   <span className={`icon-tile h-8 w-8 ${tileToneClass(stat.tone)}`}>
                     <stat.icon className="h-4 w-4" />
                   </span>
                 </div>
-                <div className="stat-value text-[1.6rem] leading-none">{stat.value}</div>
+                <div className="stat-value text-[1.6rem] leading-none mt-2">{stat.value}</div>
                 <div className="text-[0.75rem] text-muted-foreground mt-1.5">{stat.sub}</div>
               </CardContent>
             </Card>
@@ -269,7 +270,7 @@ export function StudentDashboard() {
             {gwa !== null && (
               <div className="text-right">
                 <div className="stat-value text-xl">{profile.gwa}</div>
-                <div className="text-[0.65rem] text-muted-foreground uppercase tracking-wider">General Average</div>
+                <div className="eyebrow mt-0.5">General Average</div>
               </div>
             )}
           </CardHeader>
@@ -303,7 +304,12 @@ export function StudentDashboard() {
                         <span className="text-muted-foreground">{s.subject}</span>
                         <div className="flex items-center gap-2">
                           <span className="text-[0.65rem] text-muted-foreground/70">cutoff {s.benchmark}</span>
-                          <span className={`stat-value text-base ${aboveBenchmark ? "text-foreground" : "text-warning"}`}>{s.value}</span>
+                          <span className="stat-value text-base">{s.value}</span>
+                          {aboveBenchmark ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-success" aria-label="Above benchmark" />
+                          ) : (
+                            <AlertCircle className="w-3.5 h-3.5 text-warning" aria-label="Below benchmark" />
+                          )}
                         </div>
                       </div>
                     );

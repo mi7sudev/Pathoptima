@@ -74,7 +74,7 @@ export function StudentTranscript() {
         <p className="text-sm text-muted-foreground">Upload your SHS transcript and we&apos;ll extract your grades automatically.</p>
       </div>
 
-      <Card className="glass border-border card-shadow">
+      <Card className="glass border-border hero-shadow">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <UploadCloud className="w-5 h-5 text-primary" /> Upload Transcript
@@ -104,7 +104,7 @@ export function StudentTranscript() {
               </div>
             ) : (
               <div className="flex flex-col items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <div className="icon-tile h-11 w-11">
                   <UploadCloud className="h-5 w-5" />
                 </div>
                 <div>
@@ -128,7 +128,7 @@ export function StudentTranscript() {
             transcripts.map((t) => (
               <div key={t.id} className="flex items-center justify-between p-3 rounded-lg bg-card border border-border">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                  <div className="icon-tile icon-tile-neutral h-10 w-10 shrink-0">
                     {t.fileType === "PDF" ? <FileText className="h-5 w-5" /> : <ImageIcon className="h-5 w-5" />}
                   </div>
                   <div className="min-w-0">
@@ -143,7 +143,7 @@ export function StudentTranscript() {
                             const d = JSON.parse(t.extracted);
                             return (
                               <Badge variant="secondary" className="text-xs">
-                                <CheckCircle2 className="w-3 h-3 mr-1 text-emerald-500" />
+                                <CheckCircle2 className="w-3 h-3 mr-1 text-success" />
                                 Extracted: {d.track} · GWA {d.gwa}
                               </Badge>
                             );
@@ -154,7 +154,7 @@ export function StudentTranscript() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="outline" className={t.status === "EXTRACTED" ? "border-emerald-400 text-emerald-600" : "border-amber-400 text-amber-600"}>
+                  <Badge variant="outline" className={t.status === "EXTRACTED" ? "status-success" : "status-warning"}>
                     {t.status}
                   </Badge>
                   <Button variant="ghost" size="icon" onClick={() => handleDelete(t.id)} className="text-muted-foreground hover:text-destructive">

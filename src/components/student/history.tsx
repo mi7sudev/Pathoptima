@@ -80,7 +80,7 @@ ${rec.careers.map((c: string) => `  • ${c}`).join("\n")}
               <CardContent className="p-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+                    <div className="icon-tile icon-tile-neutral h-10 w-10 shrink-0">
                       <History className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
@@ -92,14 +92,14 @@ ${rec.careers.map((c: string) => `  • ${c}`).join("\n")}
                       <div className="flex gap-1.5 mt-1.5 flex-wrap">
                         <Badge variant="secondary" className="text-xs">{rec.matchingTrack}</Badge>
                         {rec.strengths.slice(0, 2).map((s: string) => (
-                          <Badge key={s} variant="outline" className="text-xs">{s}</Badge>
+                          <Badge key={s} variant="outline" className="text-xs status-neutral">{s}</Badge>
                         ))}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <div className="text-2xl font-bold text-primary">{rec.confidence}%</div>
+                      <div className="text-2xl stat-value">{rec.confidence}%</div>
                       <div className="text-xs text-muted-foreground">confidence</div>
                     </div>
                     <Dialog>
@@ -108,62 +108,84 @@ ${rec.careers.map((c: string) => `  • ${c}`).join("\n")}
                           Details <ChevronRight className="w-3 h-3 ml-1" />
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="max-w-2xl max-h-[85vh] glass-strong border-border">
-                        <DialogHeader>
+                      <DialogContent className="sm:max-w-6xl w-[95vw] max-h-[90vh] glass-strong border-border p-0 overflow-hidden">
+                        <DialogHeader className="px-6 py-4 border-b border-border shrink-0">
                           <DialogTitle className="flex items-center gap-2">
                             <Target className="w-5 h-5 text-primary" /> {selected?.recommendedProgram}
                           </DialogTitle>
                         </DialogHeader>
                         {selected && (
-                          <ScrollArea className="max-h-[70vh] pr-4">
-                            <div className="space-y-4">
-                              <div className="flex items-center gap-3">
-                                <div className="text-4xl font-bold text-primary">{selected.confidence}%</div>
-                                <div className="text-sm text-muted-foreground">Confidence Score · {selected.matchingTrack} Track</div>
-                              </div>
-                              <div>
-                                <h4 className="font-semibold text-sm mb-1">Explanation</h4>
-                                <p className="text-sm text-muted-foreground">{selected.explanation}</p>
-                              </div>
-                              <div>
-                                <h4 className="font-semibold text-sm mb-1">Strengths</h4>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {selected.strengths.map((s: string) => (
-                                    <Badge key={s} variant="secondary">{s}</Badge>
-                                  ))}
+                          <ScrollArea className="max-h-[calc(90vh-64px)]">
+                            <div className="px-6 py-5">
+                              {/* Summary banner — landscape */}
+                              <div className="flex flex-col sm:flex-row sm:items-center gap-4 pb-4 mb-5 border-b border-border">
+                                <div className="flex items-center gap-4">
+                                  <div className="text-5xl stat-value leading-none">{selected.confidence}%</div>
+                                  <div>
+                                    <div className="text-sm font-medium">Confidence Score</div>
+                                    <div className="text-xs text-muted-foreground">{selected.matchingTrack} Track</div>
+                                  </div>
+                                </div>
+                                <div className="text-xs text-muted-foreground sm:ml-auto flex items-center gap-1.5">
+                                  <Clock className="w-3 h-3" />
+                                  {new Date(selected.createdAt).toLocaleString()}
                                 </div>
                               </div>
-                              <div>
-                                <h4 className="font-semibold text-sm mb-2 flex items-center gap-1"><GitBranch className="w-4 h-4" /> How this was formed</h4>
-                                <div className="space-y-1.5 bg-secondary/50 rounded-lg p-3">
-                                  {selected.decisionPath.map((p: string, idx: number) => (
-                                    <div key={idx} className="flex items-start gap-2 text-xs font-mono">
-                                      <span className="text-primary">{idx + 1}.</span>
-                                      <span>{p}</span>
+
+                              {/* Two-column landscape layout for better readability */}
+                              <div className="grid md:grid-cols-2 gap-x-10 gap-y-5">
+                                {/* Left column — narrative + reasoning */}
+                                <div className="space-y-5">
+                                  <div>
+                                    <h4 className="font-semibold text-sm mb-2">Explanation</h4>
+                                    <p className="text-[0.875rem] text-foreground/80 leading-relaxed">{selected.explanation}</p>
+                                  </div>
+                                  <div>
+                                    <h4 className="font-semibold text-sm mb-2">Strengths</h4>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {selected.strengths.map((s: string) => (
+                                        <Badge key={s} variant="outline" className="status-neutral">{s}</Badge>
+                                      ))}
                                     </div>
-                                  ))}
-                                </div>
-                              </div>
-                              <div>
-                                <h4 className="font-semibold text-sm mb-2">Top 5 Programs</h4>
-                                <div className="space-y-1.5">
-                                  {selected.topPrograms.map((p: any, idx: number) => (
-                                    <div key={p.program} className="flex justify-between text-sm">
-                                      <span>{idx + 1}. {p.program}</span>
-                                      <span className="font-semibold">{p.confidence}%</span>
+                                  </div>
+                                  <div>
+                                    <h4 className="font-semibold text-sm mb-2 flex items-center gap-1.5"><GitBranch className="w-4 h-4 text-muted-foreground" /> How this was formed</h4>
+                                    <div className="space-y-2 bg-secondary/50 rounded-lg p-3.5 border border-border/60">
+                                      {selected.decisionPath.map((p: string, idx: number) => (
+                                        <div key={idx} className="flex items-start gap-2.5 text-[0.8125rem] leading-relaxed">
+                                          <span className="shrink-0 mt-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-primary text-[0.6875rem] font-semibold">{idx + 1}</span>
+                                          <span className="text-foreground/80">{p}</span>
+                                        </div>
+                                      ))}
                                     </div>
-                                  ))}
+                                  </div>
+                                </div>
+
+                                {/* Right column — data + outcomes */}
+                                <div className="space-y-5">
+                                  <div>
+                                    <h4 className="font-semibold text-sm mb-2">Top 5 Programs</h4>
+                                    <div className="space-y-1">
+                                      {selected.topPrograms.map((p: any, idx: number) => (
+                                        <div key={p.program} className="flex justify-between items-center text-[0.875rem] py-1.5 border-b border-border/40 last:border-0">
+                                          <span className="min-w-0 truncate pr-2"><span className="text-muted-foreground mr-1.5">{idx + 1}.</span>{p.program}</span>
+                                          <span className="font-semibold stat-value text-base shrink-0">{p.confidence}%</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <h4 className="font-semibold text-sm mb-2">Careers</h4>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {selected.careers.map((c: string) => (
+                                        <Badge key={c} variant="outline">{c}</Badge>
+                                      ))}
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
-                              <div>
-                                <h4 className="font-semibold text-sm mb-2">Careers</h4>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {selected.careers.map((c: string) => (
-                                    <Badge key={c} variant="outline">{c}</Badge>
-                                  ))}
-                                </div>
-                              </div>
-                              <Button onClick={() => downloadReport(selected)} className="w-full bg-primary text-primary-foreground hover:bg-primary/90">
+
+                              <Button onClick={() => downloadReport(selected)} className="w-full mt-6 bg-primary text-primary-foreground hover:bg-primary/90">
                                 <Download className="w-4 h-4 mr-2" /> Download Report
                               </Button>
                             </div>

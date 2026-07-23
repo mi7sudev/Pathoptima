@@ -63,13 +63,13 @@ export function StudentNotifications() {
               }`}
             >
               <div className="flex items-start gap-3">
-                <div className={`flex h-10 w-10 items-center justify-center rounded-lg shrink-0 ${n.read ? "bg-secondary text-muted-foreground" : "bg-primary text-primary-foreground"}`}>
+                <div className={`icon-tile h-10 w-10 shrink-0 ${n.read ? "icon-tile-neutral" : "icon-tile-info"}`}>
                   <Bell className="h-5 w-5" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold text-sm">{n.title}</h3>
-                    {!n.read && <span className="w-2 h-2 bg-primary rounded-full" />}
+                    {!n.read && <span className="w-2 h-2 bg-info rounded-full" />}
                   </div>
                   <p className="text-sm text-muted-foreground mt-0.5">{n.message}</p>
                   <p className="text-xs text-muted-foreground/70 mt-1">{new Date(n.createdAt).toLocaleString()}</p>

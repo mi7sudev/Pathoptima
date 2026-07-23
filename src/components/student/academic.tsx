@@ -117,7 +117,7 @@ export function StudentAcademic() {
         <p className="text-sm text-muted-foreground">Enter your SHS subject grades to inform your program recommendations.</p>
       </div>
 
-      <Card className="glass border-border card-shadow">
+      <Card className="glass border-border hero-shadow">
         <CardContent className="p-6">
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Core subjects */}
@@ -127,7 +127,7 @@ export function StudentAcademic() {
                 {SUBJECTS.map((s) => (
                   <div key={s.key} className="space-y-2">
                     <Label htmlFor={s.key} className="flex items-center gap-2">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-[10px] font-semibold">
+                      <span className="icon-tile icon-tile-neutral h-7 w-7 text-[10px] font-semibold">
                         {s.icon}
                       </span>
                       {s.label}
@@ -166,7 +166,7 @@ export function StudentAcademic() {
 
               {custom.length === 0 ? (
                 <div className="text-xs text-muted-foreground bg-secondary/50 rounded-lg p-3 border border-dashed border-border">
-                  No additional subjects yet. Click <span className="font-medium text-primary">Add Subject</span> to include subjects not listed above (e.g. Research, Physical Education, Arts, etc.) — they&apos;ll be saved and factored into your recommendation analysis just like the core subjects.
+                  No additional subjects yet. Click <span className="font-medium text-foreground">Add Subject</span> to include subjects not listed above (e.g. Research, Physical Education, Arts, etc.) — they&apos;ll be saved and factored into your recommendation analysis just like the core subjects.
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -237,7 +237,7 @@ export function StudentAcademic() {
       <Card className="glass border-border card-shadow">
         <CardContent className="p-6">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+            <div className="icon-tile icon-tile-neutral h-10 w-10 shrink-0">
               <FileText className="h-5 w-5" />
             </div>
             <div>

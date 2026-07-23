@@ -75,10 +75,10 @@ export function StudentProfile() {
         <p className="text-sm text-muted-foreground">Your details inform the program recommendation process.</p>
       </div>
 
-      <Card className="glass border-border card-shadow">
+      <Card className="glass border-border hero-shadow">
         <CardContent className="p-6">
           <div className="flex items-center gap-2 mb-5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="icon-tile h-9 w-9">
               <User className="h-4 w-4" />
             </div>
             <div>

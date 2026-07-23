@@ -283,3 +283,57 @@ Stage Summary:
 - Files edited by orchestrator: src/app/globals.css, src/app/page.tsx, src/app/layout.tsx, worklog.md.
 - Files edited by subagents: src/components/shared/{landing-page,auth-page,dashboard-shell}.tsx, src/components/student/{dashboard,recommendations,history,notifications,transcript,survey,academic,profile}.tsx, src/components/admin/{dashboard,programs,users,logs,retrain,students,reports,dataset}.tsx.
 - Result: the entire app now reads as a calm, professional guidance tool for Filipino senior high school students — solid surfaces, hairline borders, deep-red brand accent, warm cream background, CHED/SHS-aligned copy — with the moving deep-red topbar preserved per the user's earlier request. Lint clean; all core flows browser-verified.
+
+---
+Task ID: 1-premium (orchestrator — premium university polish foundation)
+Agent: main (Z.ai Code)
+Task: Lay the foundation for the "premium university system" polish pass: semantic color discipline, title-case eyebrow, premium shadows, nav-link transitions, radar benchmark utility.
+
+Work Log:
+- Confirmed dev server died (no bun/next process, port 3000 dead). Restarted via double-fork daemonization (`setsid /tmp/devd.sh`), verified HTTP 200 on `/` and clean startup in dev.log.
+- Read current globals.css end-to-end. Found the previous session already laid strong groundwork: semantic `--success/--warning/--destructive/--info` tokens, `.status-*` pill utilities, `.icon-tile` + success/warning/info variants, `.stat-tile` with hover-lift (translateY -2px + border + shadow), `.stat-value` serif, `.font-display` serif.
+- Identified the remaining foundation gaps from the user's premium-polish request:
+  1. `.eyebrow` was still ALL CAPS (`text-transform: uppercase; letter-spacing: 0.16em`) — user explicitly wants title case.
+  2. No sidebar nav-link transition utility (smooth weight/color transition requested).
+  3. No benchmark reference-line utility for the radar chart overlay.
+  4. No premium hero shadow tier (only `.card-shadow` and `.card-shadow-lg`).
+  5. No neutral icon-tile variant (data values like GWA should use neutral, not red).
+- Edited globals.css:
+  - `.eyebrow`: removed `text-transform: uppercase`, reduced letter-spacing 0.16em → 0.06em, bumped font-size 0.6875rem → 0.75rem, kept weight 600 + muted-foreground color. Now reads as title case.
+  - Added `.eyebrow-strong`: title case, primary color, for section labels that need more presence.
+  - Added `.icon-tile-neutral`: secondary bg + secondary-foreground — for data/GWA tiles that must NOT use red (red reserved for primary actions).
+  - Added `.nav-link`: font-weight 500 + 0.18s ease transition on background/color/border/box-shadow.
+  - Added `.nav-link-active`: weight 600, 9% primary tint background, primary text, inset 2px left accent bar.
+  - Added `.benchmark-line`: muted-foreground dashed stroke (4 4), width 1, opacity 0.45 — for the radar chart benchmark overlay.
+  - Added `.hero-shadow`: deeper premium shadow (18px 48px -20px, 0.26 alpha) for top hero cards; dark variant included.
+  - Added `.focus-ring`: quiet 2px primary outline at 60% alpha, 2px offset — for keyboard accessibility polish.
+
+Stage Summary:
+- Files edited: src/app/globals.css only (foundation layer).
+- The semantic color system + premium shadow/transition utilities are now in place for subagents to consume.
+- Next: 4 parallel subagents apply the tokens across student dashboard+recommendations (2-a), dashboard shell (2-b), student secondary pages (2-c), and admin pages (2-d). Each must: (a) swap red-on-data to neutral charcoal via `.icon-tile-neutral`/`text-foreground`; (b) use `.status-success/-warning/-danger` for Ready/Complete/Incomplete/at-risk; (c) apply `.stat-tile` hover-lift to every stat card; (d) add a benchmark overlay to the radar chart (student dashboard only); (e) apply `.nav-link`/`.nav-link-active` to the sidebar (dashboard-shell only); (f) use `.eyebrow` (now title-case) consistently; (g) apply `.hero-shadow` to top hero cards.
+
+---
+Task ID: fix-history-modal-width
+Agent: main (Z.ai Code)
+Task: Fix the History "Details/Preview" modal being too thin — widen to landscape for clearer reading.
+
+Work Log:
+- User reported the history result preview modal was too thin and hard to read.
+- Read src/components/student/history.tsx and found the DialogContent used `max-w-5xl w-[95vw]`.
+- Root-caused the bug in src/components/ui/dialog.tsx: the base DialogContent class bakes in `sm:max-w-lg` (512px). When history.tsx passed `max-w-5xl` (no responsive prefix), tailwind-merge kept BOTH classes in different responsive groups — so on desktop `sm:max-w-lg` (512px) won and capped the dialog at 512px, far too thin for the two-column landscape layout.
+- Fix: changed the DialogContent className from `max-w-5xl` to `sm:max-w-6xl` so the override is in the SAME responsive group as the base `sm:max-w-lg` and actually wins. Widened to 6xl (1152px) for a proper landscape reading width. Kept `w-[95vw] max-h-[90vh]` for mobile/height constraints.
+- Readability refinements inside the modal:
+  - Bumped the column gap from `gap-x-8` to `gap-x-10` for more breathing room between the two columns.
+  - Explanation text: `text-sm text-muted-foreground` → `text-[0.875rem] text-foreground/80` (slightly larger and higher-contrast for reading).
+  - Decision path ("How this was formed"): replaced the cramped monospace `text-xs font-mono` numbered list with a more scannable treatment — numbered circles (`bg-primary/10 text-primary` h-5 w-5 rounded-full) + `text-[0.8125rem] leading-relaxed` body text, with `space-y-2` and a `border border-border/60` on the container.
+  - GitBranch icon on the decision-path heading: added `text-muted-foreground` so it reads as a quiet section marker, not a red accent.
+  - Top 5 Programs list: bumped row padding `py-1` → `py-1.5` and `text-sm` → `text-[0.875rem]` for easier scanning.
+- Ran `npx eslint src/components/student/history.tsx` → clean (no errors, no warnings).
+- Browser-verified end-to-end: logged in as student (Maria) → navigated to History → opened the first "Details" modal → measured the dialog via getBoundingClientRect: width=1152px (80% of 1440px viewport), height=810px. Previously ~512px, now 1152px — a proper landscape reading width.
+- VLM audit (z-ai vision) confirmed: modal is wide enough for comfortable landscape reading, two-column layout is clear and readable, text is large enough, logical visual hierarchy separates narrative (left) from data (right).
+
+Stage Summary:
+- File edited: src/components/student/history.tsx (DialogContent width override + internal readability refinements).
+- Root cause: tailwind-merge responsive-group mismatch — `max-w-5xl` did not override the base `sm:max-w-lg`. Fixed by matching the `sm:` prefix.
+- Result: modal is now 1152px wide (landscape), two columns read clearly, decision path is scannable instead of cramped monospace. Lint clean; browser-verified.

@@ -242,13 +242,21 @@
     border-top: 1px solid var(--border);
   }
 
-  /* Small uppercase eyebrow label, institutional tone */
+  /* Small title-case eyebrow label, institutional tone — refined from ALL CAPS
+     to title case with tighter letter-spacing for a premium university feel. */
   .eyebrow {
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    font-size: 0.6875rem;
+    text-transform: none;
+    letter-spacing: 0.06em;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--muted-foreground);
+  }
+  .eyebrow-strong {
+    text-transform: none;
+    letter-spacing: 0.04em;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--primary);
   }
 
   /* Serif display — for brand wordmark, page H1/H2, and large numeric values.
@@ -322,6 +330,45 @@
   .icon-tile-info {
     background: color-mix(in srgb, var(--info) 12%, transparent);
     color: var(--info);
+  }
+  .icon-tile-neutral {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  /* Sidebar nav link — smooth weight + color transition for premium feel.
+     Active items get a quiet left accent bar; weight stays at 500 per spec. */
+  .nav-link {
+    font-weight: 500;
+    transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .nav-link-active {
+    font-weight: 600;
+    background: color-mix(in srgb, var(--primary) 9%, transparent);
+    color: var(--primary);
+    box-shadow: inset 2px 0 0 0 var(--primary);
+  }
+
+  /* Benchmark reference line for the radar chart — dashed muted line overlay */
+  .benchmark-line {
+    stroke: var(--muted-foreground);
+    stroke-dasharray: 4 4;
+    stroke-width: 1;
+    opacity: 0.45;
+  }
+
+  /* Premium hero card shadow — deeper, softer for the top content card */
+  .hero-shadow {
+    box-shadow: 0 1px 2px rgba(46, 26, 16, 0.05), 0 18px 48px -20px rgba(149, 39, 29, 0.26);
+  }
+  .dark .hero-shadow {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 48px -20px rgba(0, 0, 0, 0.55);
+  }
+
+  /* Refined focus ring — visible but quiet */
+  .focus-ring:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--primary) 60%, transparent);
+    outline-offset: 2px;
   }
 
   /* Solid deep-red topbar with a slow moving gradient (per user request) */
