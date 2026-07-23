@@ -1,0 +1,690 @@
+     1→"use client";
+     2→
+     3→import { motion } from "framer-motion";
+     4→import type { ReactNode } from "react";
+     5→import {
+     6→  TrendingUp, Award, AlertTriangle, GitBranch, Briefcase, CheckCircle2, Target,
+     7→  Clock, Map, BookOpen, GraduationCap, DollarSign, Building2, Rocket, Lightbulb,
+     8→  Layers, LineChart, ArrowRight, Star, Compass, Wrench, ScrollText,
+     9→  Landmark, FileCheck, ShieldCheck, XCircle, Info,
+    10→} from "lucide-react";
+    11→import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+    12→import { Badge } from "@/components/ui/badge";
+    13→import { Progress } from "@/components/ui/progress";
+    14→
+    15→const CHART_COLORS = ["#95271D", "#C44521", "#E89B3C", "#B98A2E", "#6B4A2B", "#D4A537", "#B33B2A"];
+    16→
+    17→/**
+    18→ * Shared, presentational view of a full recommendation result.
+    19→ *
+    20→ * Used by BOTH:
+    21→ *   - src/components/student/recommendations.tsx  (live result after generation)
+    22→ *   - src/components/student/history.tsx          (history replay modal)
+    23→ *
+    24→ * This guarantees that a recommendation viewed in History is byte-for-byte
+    25→ * identical to the one shown on the Recommendations page.
+    26→ *
+    27→ * Props:
+    28→ *   recommendation  — the full recommendation object (from generateRecommendation()
+    29→ *                     or from RecommendationResult.fullData)
+    30→ *   actions         — optional ReactNode rendered in the hero's action row
+    31→ *                     (e.g. "Download Full Report" / "View History" buttons)
+    32→ *   compact         — when true, reduces top/bottom padding for use inside
+    33→ *                     constrained containers (e.g. a modal scroll area)
+    34→ */
+    35→export function RecommendationResultView({
+    36→  recommendation: r,
+    37→  actions,
+    38→  compact = false,
+    39→}: {
+    40→  recommendation: any;
+    41→  actions?: ReactNode;
+    42→  compact?: boolean;
+    43→}) {
+    44→  if (!r) return null;
+    45→
+    46→  return (
+    47→    <div className={compact ? "space-y-5" : "space-y-6"}>
+    48→      {/* Top recommendation hero */}
+    49→      <Card className="glass-strong border-border hero-shadow overflow-hidden relative">
+    50→        <CardContent className={compact ? "p-5 sm:p-6 relative" : "p-6 sm:p-8 relative"}>
+    51→          <div className="flex flex-col lg:flex-row gap-6 items-start lg:items-center justify-between">
+    52→            <div className="flex-1">
+    53→              <div className="flex items-center gap-2 mb-3 flex-wrap">
+    54→                <Badge className="bg-primary text-primary-foreground">
+    55→                  <Target className="w-3 h-3 mr-1" /> Top Recommendation
+    56→                </Badge>
+    57→                <Badge variant="secondary" className="glass">{r.matchingTrack} Track</Badge>
+    58→                <Badge className={
+    59→                  r.demandLevel === "Very High" ? "status-success" :
+    60→                  r.demandLevel === "High" ? "status-info" :
+    61→                  r.demandLevel === "Moderate" ? "status-warning" :
+    62→                  "status-neutral"
+    63→                }>
+    64→                  <Rocket className="w-3 h-3 mr-1" /> {r.demandLevel} Demand
+    65→                </Badge>
+    66→              </div>
+    67→              <h2 className="text-2xl sm:text-3xl font-bold mb-2">{r.program}</h2>
+    68→              <p className="text-sm text-muted-foreground max-w-2xl mb-3">{r.fullDescription}</p>
+    69→              <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+    70→                <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-muted-foreground" /> {r.duration}</span>
+    71→                <span className="flex items-center gap-1"><Building2 className="w-3.5 h-3.5 text-muted-foreground" /> {r.industries.length} Industries</span>
+    72→                <span className="flex items-center gap-1"><Briefcase className="w-3.5 h-3.5 text-muted-foreground" /> {r.careers.length} Career Paths</span>
+    73→              </div>
+    74→            </div>
+    75→            <div className="text-center shrink-0">
+    76→              <div className="relative w-32 h-32">
+    77→                <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+    78→                  <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(122,92,68,0.15)" strokeWidth="10" />
+    79→                  <motion.circle
+    80→                    cx="60" cy="60" r="50" fill="none" stroke="var(--chart-1)" strokeWidth="10" strokeLinecap="round"
+    81→                    strokeDasharray={`${(r.confidence / 100) * 314} 314`}
+    82→                    initial={{ strokeDasharray: "0 314" }}
+    83→                    animate={{ strokeDasharray: `${(r.confidence / 100) * 314} 314` }}
+    84→                    transition={{ duration: 1.2, ease: "easeOut" }}
+    85→                  />
+    86→                </svg>
+    87→                <div className="absolute inset-0 flex flex-col items-center justify-center">
+    88→                  <div className="stat-value text-3xl">{r.confidence}%</div>
+    89→                  <div className="eyebrow mt-1">Confidence</div>
+    90→                </div>
+    91→              </div>
+    92→            </div>
+    93→          </div>
+    94→
+    95→          {actions && (
+    96→            <div className="mt-6 flex flex-wrap gap-2">{actions}</div>
+    97→          )}
+    98→        </CardContent>
+    99→      </Card>
+   100→
+   101→      {/* Quick stats row */}
+   102→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+   103→        <Card className="glass border-border card-shadow stat-tile">
+   104→          <CardContent className="p-4">
+   105→            <div className="flex items-center justify-between mb-1">
+   106→              <span className="eyebrow">Duration</span>
+   107→              <span className="icon-tile icon-tile-neutral h-7 w-7 rounded-md"><Clock className="w-3.5 h-3.5" /></span>
+   108→            </div>
+   109→            <div className="stat-value text-base mt-2">{r.duration}</div>
+   110→          </CardContent>
+   111→        </Card>
+   112→        <Card className="glass border-border card-shadow stat-tile">
+   113→          <CardContent className="p-4">
+   114→            <div className="flex items-center justify-between mb-1">
+   115→              <span className="eyebrow">Demand</span>
+   116→              <span className="icon-tile icon-tile-neutral h-7 w-7 rounded-md"><TrendingUp className="w-3.5 h-3.5" /></span>
+   117→            </div>
+   118→            <div className="stat-value text-base mt-2">{r.demandLevel}</div>
+   119→          </CardContent>
+   120→        </Card>
+   121→        <Card className="glass border-border card-shadow stat-tile">
+   122→          <CardContent className="p-4">
+   123→            <div className="flex items-center justify-between mb-1">
+   124→              <span className="eyebrow">Entry Salary</span>
+   125→              <span className="icon-tile icon-tile-neutral h-7 w-7 rounded-md"><DollarSign className="w-3.5 h-3.5" /></span>
+   126→            </div>
+   127→            <div className="stat-value text-sm mt-2 leading-tight">{r.salaryRange.entry}</div>
+   128→          </CardContent>
+   129→        </Card>
+   130→        <Card className="glass border-border card-shadow stat-tile">
+   131→          <CardContent className="p-4">
+   132→            <div className="flex items-center justify-between mb-1">
+   133→              <span className="eyebrow">Best For</span>
+   134→              <span className="icon-tile icon-tile-neutral h-7 w-7 rounded-md"><Star className="w-3.5 h-3.5" /></span>
+   135→            </div>
+   136→            <div className="stat-value text-sm mt-2">{r.bestForTracks.join(", ")}</div>
+   137→          </CardContent>
+   138→        </Card>
+   139→      </div>
+   140→
+   141→      {/* Top 5 programs */}
+   142→      <Card className="glass border-border card-shadow">
+   143→        <CardHeader>
+   144→          <CardTitle className="text-base flex items-center gap-2">
+   145→            <TrendingUp className="w-4 h-4 text-primary" /> Top 5 program matches
+   146→          </CardTitle>
+   147→        </CardHeader>
+   148→        <CardContent className="space-y-3">
+   149→          {r.topPrograms.map((p: any, i: number) => (
+   150→            <motion.div
+   151→              key={p.program}
+   152→              initial={{ opacity: 0, x: -10 }}
+   153→              animate={{ opacity: 1, x: 0 }}
+   154→              transition={{ delay: i * 0.1 }}
+   155→              className="flex items-center gap-3"
+   156→            >
+   157→              <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${i === 0 ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
+   158→                {i + 1}
+   159→              </div>
+   160→              <div className="flex-1 min-w-0">
+   161→                <div className="flex justify-between text-sm mb-1">
+   162→                  <span className="font-medium truncate">{p.program}</span>
+   163→                  <span className="font-semibold">{p.confidence}%</span>
+   164→                </div>
+   165→                <Progress value={p.confidence} className="h-1.5" />
+   166→              </div>
+   167→            </motion.div>
+   168→          ))}
+   169→        </CardContent>
+   170→      </Card>
+   171→
+   172→      {/* Explanation + Match Analysis */}
+   173→      <div className="grid lg:grid-cols-2 gap-6">
+   174→        <Card className="glass border-border card-shadow">
+   175→          <CardHeader>
+   176→            <CardTitle className="text-base flex items-center gap-2">
+   177→              <GitBranch className="w-4 h-4 text-primary" /> How this recommendation was formed
+   178→            </CardTitle>
+   179→          </CardHeader>
+   180→          <CardContent className="space-y-4">
+   181→            <p className="text-sm leading-relaxed">{r.explanation}</p>
+   182→            <div>
+   183→              <h4 className="text-sm font-semibold flex items-center gap-1 mb-2 text-success">
+   184→                <Award className="w-4 h-4" /> Strengths
+   185→              </h4>
+   186→              <div className="flex flex-wrap gap-1.5">
+   187→                {r.strengths.map((s: string) => (
+   188→                  <Badge key={s} className="status-success">{s}</Badge>
+   189→                ))}
+   190→              </div>
+   191→            </div>
+   192→            {r.weaknesses && r.weaknesses.length > 0 && (
+   193→              <div>
+   194→                <h4 className="text-sm font-semibold flex items-center gap-1 mb-2 text-warning">
+   195→                  <AlertTriangle className="w-4 h-4" /> Areas for Improvement
+   196→                </h4>
+   197→                <div className="flex flex-wrap gap-1.5">
+   198→                  {r.weaknesses.map((s: string) => (
+   199→                    <Badge key={s} className="status-warning">{s}</Badge>
+   200→                  ))}
+   201→                </div>
+   202→              </div>
+   203→            )}
+   204→          </CardContent>
+   205→        </Card>
+   206→
+   207→        {/* Subject Match Analysis */}
+   208→        <Card className="glass border-border card-shadow">
+   209→          <CardHeader>
+   210→            <CardTitle className="text-base flex items-center gap-2">
+   211→              <Compass className="w-4 h-4 text-primary" /> Subject Match Analysis
+   212→            </CardTitle>
+   213→          </CardHeader>
+   214→          <CardContent>
+   215→            <div className="space-y-2.5">
+   216→              {r.matchAnalysis?.map((m: any, i: number) => (
+   217→                <motion.div
+   218→                  key={m.subject}
+   219→                  initial={{ opacity: 0, x: -10 }}
+   220→                  animate={{ opacity: 1, x: 0 }}
+   221→                  transition={{ delay: i * 0.08 }}
+   222→                  className="flex items-center gap-3"
+   223→                >
+   224→                  <div className="flex-1 min-w-0">
+   225→                    <div className="flex items-center justify-between mb-1">
+   226→                      <span className="text-sm font-medium">{m.subject}</span>
+   227→                      <span className="text-sm font-bold">{m.grade}</span>
+   228→                    </div>
+   229→                    <div className="flex items-center gap-2">
+   230→                      <div className="flex-1 h-2 bg-muted/40 rounded-full overflow-hidden">
+   231→                        <div
+   232→                          className={`h-full ${
+   233→                            m.level === "Excellent" ? "bg-success" :
+   234→                            m.level === "Good" ? "bg-info" :
+   235→                            m.level === "Average" ? "bg-warning" :
+   236→                            "bg-destructive"
+   237→                          }`}
+   238→                          style={{ width: `${m.grade}%` }}
+   239→                        />
+   240→                      </div>
+   241→                      <Badge className={`text-xs shrink-0 ${
+   242→                        m.relevance === "Critical" ? "status-info" :
+   243→                        m.relevance === "High" ? "status-neutral" :
+   244→                        "status-neutral"
+   245→                      }`}>
+   246→                        {m.relevance}
+   247→                      </Badge>
+   248→                    </div>
+   249→                  </div>
+   250→                </motion.div>
+   251→              ))}
+   252→            </div>
+   253→          </CardContent>
+   254→        </Card>
+   255→      </div>
+   256→
+   257→      {/* Career Path Roadmap */}
+   258→      <Card className="glass border-border card-shadow">
+   259→        <CardHeader>
+   260→          <CardTitle className="text-base flex items-center gap-2">
+   261→            <Map className="w-4 h-4 text-primary" /> Career Path Roadmap
+   262→          </CardTitle>
+   263→        </CardHeader>
+   264→        <CardContent>
+   265→          <div className="relative">
+   266→            {r.careerPath.map((stage: any, i: number) => (
+   267→              <motion.div
+   268→                key={i}
+   269→                initial={{ opacity: 0, y: 10 }}
+   270→                animate={{ opacity: 1, y: 0 }}
+   271→                transition={{ delay: i * 0.15 }}
+   272→                className="flex gap-4 pb-6 last:pb-0 relative"
+   273→              >
+   274→                {i < r.careerPath.length - 1 && (
+   275→                  <div className="absolute left-5 top-10 bottom-0 w-0.5 bg-border" />
+   276→                )}
+   277→                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 z-10 bg-secondary text-foreground">
+   278→                  <span className="text-xs font-bold">{i + 1}</span>
+   279→                </div>
+   280→                <div className="flex-1 min-w-0">
+   281→                  <div className="flex flex-wrap items-center gap-2 mb-1">
+   282→                    <h4 className="font-semibold text-sm">{stage.role}</h4>
+   283→                    <Badge variant="secondary" className="text-xs">{stage.level}</Badge>
+   284→                    <Badge variant="outline" className="text-xs">{stage.years}</Badge>
+   285→                  </div>
+   286→                  <p className="text-xs text-muted-foreground">{stage.description}</p>
+   287→                </div>
+   288→              </motion.div>
+   289→            ))}
+   290→          </div>
+   291→        </CardContent>
+   292→      </Card>
+   293→
+   294→      {/* Salary + Industry Outlook */}
+   295→      <div className="grid lg:grid-cols-2 gap-6">
+   296→        <Card className="glass border-border card-shadow">
+   297→          <CardHeader>
+   298→            <CardTitle className="text-base flex items-center gap-2">
+   299→              <DollarSign className="w-4 h-4 text-primary" /> Salary Expectations
+   300→            </CardTitle>
+   301→          </CardHeader>
+   302→          <CardContent className="space-y-4">
+   303→            <div className="space-y-3">
+   304→              {[
+   305→                { label: "Entry Level", value: r.salaryRange.entry, color: CHART_COLORS[2], width: "33%" },
+   306→                { label: "Mid Career", value: r.salaryRange.mid, color: CHART_COLORS[3], width: "66%" },
+   307→                { label: "Senior/Executive", value: r.salaryRange.senior, color: CHART_COLORS[4], width: "100%" },
+   308→              ].map((s) => (
+   309→                <div key={s.label}>
+   310→                  <div className="flex justify-between text-sm mb-1">
+   311→                    <span className="text-muted-foreground">{s.label}</span>
+   312→                    <span className="font-semibold text-xs">{s.value}</span>
+   313→                  </div>
+   314→                  <div className="h-2 bg-muted/40 rounded-full overflow-hidden">
+   315→                    <div className="h-full" style={{ width: s.width, backgroundColor: s.color }} />
+   316→                  </div>
+   317→                </div>
+   318→              ))}
+   319→            </div>
+   320→          </CardContent>
+   321→        </Card>
+   322→
+   323→        <Card className="glass border-border card-shadow">
+   324→          <CardHeader>
+   325→            <CardTitle className="text-base flex items-center gap-2">
+   326→              <LineChart className="w-4 h-4 text-primary" /> Industry Outlook
+   327→            </CardTitle>
+   328→          </CardHeader>
+   329→          <CardContent>
+   330→            <p className="text-sm leading-relaxed mb-4">{r.outlook}</p>
+   331→            <div className="flex flex-wrap gap-1.5">
+   332→              {r.industries.map((ind: string) => (
+   333→                <Badge key={ind} variant="secondary" className="text-xs border-border bg-secondary">
+   334→                  <Building2 className="w-3 h-3 mr-1" /> {ind}
+   335→                </Badge>
+   336→              ))}
+   337→            </div>
+   338→          </CardContent>
+   339→        </Card>
+   340→      </div>
+   341→
+   342→      {/* Core Skills + Skills to Develop */}
+   343→      <div className="grid lg:grid-cols-2 gap-6">
+   344→        <Card className="glass border-border card-shadow">
+   345→          <CardHeader>
+   346→            <CardTitle className="text-base flex items-center gap-2">
+   347→              <Layers className="w-4 h-4 text-primary" /> Core Skills You&rsquo;ll Learn
+   348→            </CardTitle>
+   349→          </CardHeader>
+   350→          <CardContent>
+   351→            <div className="flex flex-wrap gap-2">
+   352→              {r.coreSkills.map((s: string) => (
+   353→                <Badge key={s} variant="secondary" className="bg-secondary text-foreground text-xs">
+   354→                  <CheckCircle2 className="w-3 h-3 mr-1" /> {s}
+   355→                </Badge>
+   356→              ))}
+   357→            </div>
+   358→          </CardContent>
+   359→        </Card>
+   360→
+   361→        <Card className="glass border-border card-shadow">
+   362→          <CardHeader>
+   363→            <CardTitle className="text-base flex items-center gap-2">
+   364→              <Wrench className="w-4 h-4 text-primary" /> Skills to Develop
+   365→            </CardTitle>
+   366→          </CardHeader>
+   367→          <CardContent>
+   368→            <div className="flex flex-wrap gap-2">
+   369→              {r.skillsToDevelop.map((s: string) => (
+   370→                <Badge key={s} className="status-warning text-xs">
+   371→                  <Lightbulb className="w-3 h-3 mr-1" /> {s}
+   372→                </Badge>
+   373→              ))}
+   374→            </div>
+   375→          </CardContent>
+   376→        </Card>
+   377→      </div>
+   378→
+   379→      {/* Curriculum + Prerequisites */}
+   380→      <div className="grid lg:grid-cols-2 gap-6">
+   381→        <Card className="glass border-border card-shadow">
+   382→          <CardHeader>
+   383→            <CardTitle className="text-base flex items-center gap-2">
+   384→              <BookOpen className="w-4 h-4 text-primary" /> Curriculum Overview
+   385→            </CardTitle>
+   386→          </CardHeader>
+   387→          <CardContent>
+   388→            <div className="space-y-1.5 max-h-72 overflow-y-auto">
+   389→              {r.curriculum.map((c: string, i: number) => (
+   390→                <div key={i} className="flex items-start gap-2 text-sm p-2 rounded-lg hover:bg-secondary">
+   391→                  <div className="w-6 h-6 rounded bg-secondary text-foreground flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</div>
+   392→                  <span className="pt-0.5">{c}</span>
+   393→                </div>
+   394→              ))}
+   395→            </div>
+   396→          </CardContent>
+   397→        </Card>
+   398→
+   399→        <Card className="glass border-border card-shadow">
+   400→          <CardHeader>
+   401→            <CardTitle className="text-base flex items-center gap-2">
+   402→              <GraduationCap className="w-4 h-4 text-primary" /> Prerequisites & Requirements
+   403→            </CardTitle>
+   404→          </CardHeader>
+   405→          <CardContent>
+   406→            <div className="space-y-2">
+   407→              {r.prerequisites.map((p: string, i: number) => (
+   408→                <div key={i} className="flex items-start gap-2 text-sm">
+   409→                  <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
+   410→                  <span>{p}</span>
+   411→                </div>
+   412→              ))}
+   413→            </div>
+   414→          </CardContent>
+   415→        </Card>
+   416→      </div>
+   417→
+   418→      {/* Certifications + Further Study */}
+   419→      <div className="grid lg:grid-cols-2 gap-6">
+   420→        <Card className="glass border-border card-shadow">
+   421→          <CardHeader>
+   422→            <CardTitle className="text-base flex items-center gap-2">
+   423→              <Award className="w-4 h-4 text-primary" /> Recommended Certifications
+   424→            </CardTitle>
+   425→          </CardHeader>
+   426→          <CardContent>
+   427→            <div className="space-y-2">
+   428→              {r.certifications.map((c: string, i: number) => (
+   429→                <div key={i} className="flex items-center gap-2 text-sm p-2 rounded-lg border border-border bg-secondary/60">
+   430→                  <Award className="w-4 h-4 text-primary shrink-0" />
+   431→                  <span>{c}</span>
+   432→                </div>
+   433→              ))}
+   434→            </div>
+   435→          </CardContent>
+   436→        </Card>
+   437→
+   438→        <Card className="glass border-border card-shadow">
+   439→          <CardHeader>
+   440→            <CardTitle className="text-base flex items-center gap-2">
+   441→              <GraduationCap className="w-4 h-4 text-primary" /> Further Study Options
+   442→            </CardTitle>
+   443→          </CardHeader>
+   444→          <CardContent>
+   445→            <div className="space-y-2">
+   446→              {r.furtherStudy.map((f: string, i: number) => (
+   447→                <div key={i} className="flex items-center gap-2 text-sm p-2 rounded-lg border border-border bg-secondary/60">
+   448→                  <ArrowRight className="w-4 h-4 text-primary shrink-0" />
+   449→                  <span>{f}</span>
+   450→                </div>
+   451→              ))}
+   452→            </div>
+   453→          </CardContent>
+   454→        </Card>
+   455→      </div>
+   456→
+   457→      {/* Actionable Guidelines */}
+   458→      <Card className="glass border-border card-shadow">
+   459→        <CardHeader>
+   460→          <CardTitle className="text-base flex items-center gap-2">
+   461→            <ScrollText className="w-4 h-4 text-primary" /> Actionable Guidelines for Success
+   462→          </CardTitle>
+   463→        </CardHeader>
+   464→        <CardContent>
+   465→          <div className="grid sm:grid-cols-2 gap-3">
+   466→            {r.guidelines.map((g: string, i: number) => (
+   467→              <motion.div
+   468→                key={i}
+   469→                initial={{ opacity: 0, scale: 0.95 }}
+   470→                animate={{ opacity: 1, scale: 1 }}
+   471→                transition={{ delay: i * 0.08 }}
+   472→                className="flex items-start gap-3 p-3 rounded-lg border border-border bg-secondary/60"
+   473→              >
+   474→                <div className="w-7 h-7 rounded-lg bg-secondary text-foreground flex items-center justify-center text-xs font-bold shrink-0">
+   475→                  {i + 1}
+   476→                </div>
+   477→                <span className="text-sm leading-relaxed pt-0.5">{g}</span>
+   478→              </motion.div>
+   479→            ))}
+   480→          </div>
+   481→        </CardContent>
+   482→      </Card>
+   483→
+   484→      {/* Suitable Careers */}
+   485→      <Card className="glass border-border card-shadow">
+   486→        <CardHeader>
+   487→          <CardTitle className="text-base flex items-center gap-2">
+   488→            <Briefcase className="w-4 h-4 text-primary" /> Suitable Career Paths
+   489→          </CardTitle>
+   490→        </CardHeader>
+   491→        <CardContent>
+   492→          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+   493→            {r.careers.map((c: string, i: number) => (
+   494→              <motion.div
+   495→                key={c}
+   496→                initial={{ opacity: 0, scale: 0.9 }}
+   497→                animate={{ opacity: 1, scale: 1 }}
+   498→                transition={{ delay: i * 0.05 }}
+   499→                className="flex items-center gap-2 p-3 rounded-lg border border-border bg-secondary/60"
+   500→              >
+   501→                <div className="icon-tile icon-tile-neutral h-8 w-8 shrink-0">
+   502→                  <Briefcase className="w-4 h-4" />
+   503→                </div>
+   504→                <span className="text-sm font-medium">{c}</span>
+   505→              </motion.div>
+   506→            ))}
+   507→          </div>
+   508→        </CardContent>
+   509→      </Card>
+   510→
+   511→      {/* Decision path */}
+   512→      <Card className="glass border-border card-shadow">
+   513→        <CardHeader>
+   514→          <CardTitle className="text-base flex items-center gap-2">
+   515→            <GitBranch className="w-4 h-4 text-primary" /> Decision path
+   516→          </CardTitle>
+   517→        </CardHeader>
+   518→        <CardContent>
+   519→          <div className="space-y-2 max-h-80 overflow-y-auto">
+   520→            {r.decisionPath.map((p: string, i: number) => (
+   521→              <motion.div
+   522→                key={i}
+   523→                initial={{ opacity: 0, x: -10 }}
+   524→                animate={{ opacity: 1, x: 0 }}
+   525→                transition={{ delay: i * 0.1 }}
+   526→                className="flex items-start gap-2 text-xs"
+   527→              >
+   528→                <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${p.startsWith("Leaf") ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
+   529→                  {p.startsWith("Leaf") ? <CheckCircle2 className="w-3 h-3" /> : i + 1}
+   530→                </div>
+   531→                <div className="font-mono pt-0.5 leading-relaxed">{p}</div>
+   532→              </motion.div>
+   533→            ))}
+   534→          </div>
+   535→        </CardContent>
+   536→      </Card>
+   537→
+   538→      {/* CHED Compliance & Alignment */}
+   539→      {r.ched && (
+   540→        <Card className="glass border-border card-shadow">
+   541→          <CardHeader>
+   542→            <CardTitle className="text-base flex items-center gap-2">
+   543→              <Landmark className="w-4 h-4 text-primary" /> CHED Compliance &amp; Alignment
+   544→              <Badge
+   545→                className={
+   546→                  r.ched.complianceStatus === "Fully Compliant"
+   547→                    ? "status-success text-xs"
+   548→                    : r.ched.complianceStatus === "Partially Compliant"
+   549→                    ? "status-warning text-xs"
+   550→                    : "status-danger text-xs"
+   551→                }
+   552→              >
+   553→                {r.ched.complianceStatus} · {r.ched.overallCompliance}%
+   554→              </Badge>
+   555→            </CardTitle>
+   556→          </CardHeader>
+   557→          <CardContent className="space-y-5">
+   558→            {/* CMO reference */}
+   559→            <div className="flex items-start gap-3 p-3 rounded-lg bg-secondary border border-border">
+   560→              <FileCheck className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+   561→              <div className="text-sm">
+   562→                <div className="font-semibold text-foreground">{r.ched.cmo}</div>
+   563→                <div className="text-xs text-muted-foreground leading-relaxed">{r.ched.cmoTitle}</div>
+   564→              </div>
+   565→            </div>
+   566→
+   567→            {/* Quick facts grid */}
+   568→            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+   569→              <div className="p-3 rounded-lg border border-border bg-secondary/60 stat-tile">
+   570→                <div className="eyebrow flex items-center gap-1"><Layers className="w-3 h-3" /> PQF Level</div>
+   571→                <div className="stat-value text-sm mt-1">Level {r.ched.pqfLevel}</div>
+   572→              </div>
+   573→              <div className="p-3 rounded-lg border border-border bg-secondary/60 stat-tile">
+   574→                <div className="eyebrow flex items-center gap-1"><Clock className="w-3 h-3" /> Duration</div>
+   575→                <div className="stat-value text-sm mt-1">{r.ched.duration}</div>
+   576→              </div>
+   577→              <div className="p-3 rounded-lg border border-border bg-secondary/60 stat-tile">
+   578→                <div className="eyebrow flex items-center gap-1"><Map className="w-3 h-3" /> Aligned Tracks</div>
+   579→                <div className="stat-value text-sm mt-1">{r.ched.alignedTracks.join(", ")}</div>
+   580→              </div>
+   581→              <div className="p-3 rounded-lg border border-border bg-secondary/60 stat-tile">
+   582→                <div className="eyebrow flex items-center gap-1"><ShieldCheck className="w-3 h-3" /> License</div>
+   583→                <div className="stat-value text-sm mt-1">{r.ched.professionalLicense || "No government licensure"}</div>
+   584→              </div>
+   585→            </div>
+   586→
+   587→            {/* Track alignment */}
+   588→            <div>
+   589→              <div className="flex items-center justify-between mb-1.5">
+   590→                <span className="text-sm font-medium flex items-center gap-1.5">
+   591→                  <Compass className="w-4 h-4 text-muted-foreground" /> Track Alignment (CHED)
+   592→                </span>
+   593→                <Badge
+   594→                  className={
+   595→                    r.ched.trackAlignment.status === "Aligned"
+   596→                      ? "status-success text-xs"
+   597→                      : r.ched.trackAlignment.status === "Adjacent"
+   598→                      ? "status-warning text-xs"
+   599→                      : "status-danger text-xs"
+   600→                  }
+   601→                >
+   602→                  {r.ched.trackAlignment.status} · {r.ched.trackAlignment.score}%
+   603→                </Badge>
+   604→              </div>
+   605→              <div className="h-2 rounded-full bg-muted overflow-hidden">
+   606→                <motion.div
+   607→                  className="h-full bg-primary"
+   608→                  initial={{ width: 0 }}
+   609→                  animate={{ width: `${r.ched.trackAlignment.score}%` }}
+   610→                  transition={{ duration: 1, ease: "easeOut" }}
+   611→                />
+   612→              </div>
+   613→            </div>
+   614→
+   615→            {/* Subject compliance */}
+   616→            <div>
+   617→              <div className="text-sm font-medium mb-2 flex items-center gap-1.5">
+   618→                <BookOpen className="w-4 h-4 text-muted-foreground" /> CHED-Related Subject Compliance
+   619→                <span className="text-xs text-muted-foreground font-normal">(benchmark ≥ 80)</span>
+   620→              </div>
+   621→              <div className="space-y-1.5">
+   622→                {r.ched.subjectCompliance.map((s: any, i: number) => (
+   623→                  <div key={i} className="flex items-center justify-between p-2 rounded-lg border border-border bg-secondary/60 text-sm">
+   624→                    <span className="font-medium">{s.subject}</span>
+   625→                    <span className="flex items-center gap-2">
+   626→                      <span className="text-xs text-muted-foreground">{s.grade > 0 ? `Grade: ${s.grade}` : "Not taken"}</span>
+   627→                      {s.met ? (
+   628→                        <Badge className="status-success text-xs">
+   629→                          <CheckCircle2 className="w-3 h-3 mr-1" /> Met
+   630→                        </Badge>
+   631→                      ) : (
+   632→                        <Badge className="status-danger text-xs">
+   633→                          <XCircle className="w-3 h-3 mr-1" /> Not Met
+   634→                        </Badge>
+   635→                      )}
+   636→                    </span>
+   637→                  </div>
+   638→                ))}
+   639→              </div>
+   640→            </div>
+   641→
+   642→            {/* Summary */}
+   643→            <div className="flex items-start gap-2 p-3 rounded-lg bg-secondary border border-border text-sm">
+   644→              <Info className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+   645→              <span className="text-muted-foreground leading-relaxed">{r.ched.summary}</span>
+   646→            </div>
+   647→
+   648→            {/* CHED program-specific guidelines */}
+   649→            <div>
+   650→              <div className="text-sm font-medium mb-2 flex items-center gap-1.5">
+   651→                <ScrollText className="w-4 h-4 text-muted-foreground" /> CHED Program-Specific Guidelines
+   652→              </div>
+   653→              <div className="space-y-1.5 max-h-64 overflow-y-auto">
+   654→                {r.ched.programGuidelines.map((g: string, i: number) => (
+   655→                  <div key={i} className="flex items-start gap-2 text-sm p-2 rounded-lg border border-border bg-secondary/60">
+   656→                    <div className="w-5 h-5 rounded bg-secondary text-foreground flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</div>
+   657→                    <span className="pt-0.5 leading-relaxed">{g}</span>
+   658→                  </div>
+   659→                ))}
+   660→              </div>
+   661→            </div>
+   662→
+   663→            {/* CHED general guidelines */}
+   664→            <div>
+   665→              <div className="text-sm font-medium mb-2 flex items-center gap-1.5">
+   666→                <FileCheck className="w-4 h-4 text-muted-foreground" /> General CHED Requirements (All Programs)
+   667→              </div>
+   668→              <div className="space-y-1.5">
+   669→                {r.ched.generalGuidelines.map((g: string, i: number) => (
+   670→                  <div key={i} className="flex items-start gap-2 text-sm p-2 rounded-lg border border-border bg-secondary/60">
+   671→                    <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
+   672→                    <span className="leading-relaxed">{g}</span>
+   673→                  </div>
+   674→                ))}
+   675→              </div>
+   676→            </div>
+   677→
+   678→            {r.ched.coeField && (
+   679→              <div className="flex items-start gap-2 p-3 rounded-lg bg-secondary border border-border text-xs text-muted-foreground">
+   680→                <Award className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+   681→                <span>CHED recognizes Centers of Excellence (COE) / Centers of Development (COD) in <span className="font-medium text-foreground">{r.ched.coeField}</span>. Enrolling in a COE/COD institution ensures curriculum quality aligned with CHED standards.</span>
+   682→              </div>
+   683→            )}
+   684→          </CardContent>
+   685→        </Card>
+   686→      )}
+   687→    </div>
+   688→  );
+   689→}
+   690→

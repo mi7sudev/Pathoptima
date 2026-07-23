@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { requireAuth, successResponse, errorResponse, parseBody } from "@/lib/auth/api-helpers";
 import { generateRecommendation, ensureModel, type PredictionInput } from "@/lib/ml/service";
+import { parseProfile, type InterestProfile } from "@/lib/ml/student-profile";
 import { z } from "zod";
 
 const inputSchema = z.object({
@@ -22,6 +23,9 @@ const inputSchema = z.object({
       })
     )
     .optional(),
+  // The interest profile can be passed from the client, OR loaded from
+  // the DB below. Client-passed takes precedence.
+  interestProfile: z.any().optional(),
   save: z.boolean().optional().default(true),
 });
 
@@ -38,7 +42,7 @@ export async function POST(req: NextRequest) {
   // Ensure model is ready
   await ensureModel();
 
-  const { save, customSubjects, ...input } = parsed.data;
+  const { save, customSubjects, interestProfile, ...input } = parsed.data;
 
   // Prefer client-supplied custom subjects; otherwise load from DB (source of truth)
   let resolvedCustom = customSubjects;
@@ -50,9 +54,22 @@ export async function POST(req: NextRequest) {
     resolvedCustom = dbCustom.map((s) => ({ name: s.name, grade: s.grade }));
   }
 
+  // Resolve the interest profile: client-passed takes precedence,
+  // otherwise load from the student's saved profile in the DB.
+  let resolvedProfile: InterestProfile | null = null;
+  if (interestProfile && typeof interestProfile === "object" && interestProfile.riasec) {
+    resolvedProfile = interestProfile as InterestProfile;
+  } else {
+    const profileRow = await db.studentProfile.findUnique({ where: { userId } });
+    if (profileRow?.interestProfile) {
+      resolvedProfile = parseProfile(profileRow.interestProfile);
+    }
+  }
+
   const recommendation = await generateRecommendation({
     ...input,
     customSubjects: resolvedCustom,
+    interestProfile: resolvedProfile,
   } as PredictionInput);
 
   // Save to history

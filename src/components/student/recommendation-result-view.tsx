@@ -7,6 +7,7 @@ import {
   Clock, Map, BookOpen, GraduationCap, DollarSign, Building2, Rocket, Lightbulb,
   Layers, LineChart, ArrowRight, Star, Compass, Wrench, ScrollText,
   Landmark, FileCheck, ShieldCheck, XCircle, Info,
+  Heart, Scale, Sparkles,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -535,6 +536,119 @@ export function RecommendationResultView({
         </CardContent>
       </Card>
 
+      {/* Interest & Aptitude Fit (Multi-Dimensional Profile) */}
+      {r.profileFit && (
+        <Card className="glass border-border card-shadow overflow-hidden">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Heart className="w-4 h-4 text-primary" /> Interest &amp; Aptitude Fit
+              <Badge className={
+                r.profileFit.overallScore >= 75 ? "status-success text-xs" :
+                r.profileFit.overallScore >= 55 ? "status-info text-xs" :
+                "status-warning text-xs"
+              }>
+                {r.profileFit.overallScore >= 75 ? "Strong Fit" :
+                 r.profileFit.overallScore >= 55 ? "Moderate Fit" : "Developing Fit"} · {r.profileFit.overallScore}%
+              </Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            {/* Top: overall score + RIASEC code comparison */}
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="rounded-xl border border-border bg-secondary/30 p-4">
+                <div className="eyebrow mb-2">Overall Fit Score</div>
+                <div className="flex items-center gap-3">
+                  <div className="stat-value text-3xl">{r.profileFit.overallScore}</div>
+                  <div className="text-xs text-muted-foreground">/ 100</div>
+                </div>
+                <Progress
+                  value={r.profileFit.overallScore}
+                  className="h-2 mt-3"
+                />
+                <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
+                  Blended from your RIASEC interests, career goals, self-assessed
+                  strengths, and work values — matched against this program's
+                  ideal student profile.
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-secondary/30 p-4">
+                <div className="eyebrow mb-2">Holland Code Comparison</div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground">Your code:</span>
+                    <div className="flex gap-0.5">
+                      {r.profileFit.studentRiasecTop3.map((dim: string) => (
+                        <span key={dim} className="w-6 h-6 rounded-md bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center">
+                          {dim}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground">Program:</span>
+                    <div className="flex gap-0.5">
+                      {r.profileFit.programRiasecCode.map((dim: string) => (
+                        <span key={dim} className="w-6 h-6 rounded-md border border-primary/40 text-primary text-xs font-bold flex items-center justify-center bg-primary/5">
+                          {dim}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-2">
+                  R=Realistic · I=Investigative · A=Artistic · S=Social · E=Enterprising · C=Conventional
+                </p>
+              </div>
+            </div>
+
+            {/* Sub-score breakdown */}
+            <div>
+              <h4 className="text-sm font-semibold flex items-center gap-1.5 mb-3">
+                <Sparkles className="w-4 h-4 text-primary" /> Fit Breakdown
+              </h4>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <FitBar
+                  icon={Heart}
+                  label="RIASEC Interests"
+                  score={r.profileFit.riasecScore}
+                  weight="35%"
+                  color="#95271D"
+                />
+                <FitBar
+                  icon={Target}
+                  label="Career Goals"
+                  score={r.profileFit.careerGoalsScore}
+                  weight="25%"
+                  color="#C44521"
+                />
+                <FitBar
+                  icon={Wrench}
+                  label="Strengths"
+                  score={r.profileFit.strengthsScore}
+                  weight="25%"
+                  color="#E89B3C"
+                />
+                <FitBar
+                  icon={Scale}
+                  label="Work Values"
+                  score={r.profileFit.workValuesScore}
+                  weight="15%"
+                  color="#6B4A2B"
+                />
+              </div>
+            </div>
+
+            {/* Summary text */}
+            <div className="rounded-lg bg-secondary/40 border border-border p-3">
+              <span className="text-xs text-muted-foreground leading-relaxed">
+                {r.profileFit.summary}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* CHED Compliance & Alignment */}
       {r.ched && (
         <Card className="glass border-border card-shadow">
@@ -684,6 +798,49 @@ export function RecommendationResultView({
           </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Helper: Fit bar for the Interest & Aptitude Fit breakdown
+// ---------------------------------------------------------------------------
+function FitBar({
+  icon: Icon, label, score, weight, color,
+}: {
+  icon: any;
+  label: string;
+  score: number;
+  weight: string;
+  color: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-3.5">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2">
+          <span
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-white"
+            style={{ backgroundColor: color }}
+          >
+            <Icon className="w-3.5 h-3.5" />
+          </span>
+          <span className="text-sm font-medium">{label}</span>
+        </div>
+        <div className="text-right">
+          <span className="text-base font-bold tabular-nums">{score}</span>
+          <span className="text-xs text-muted-foreground">/100</span>
+        </div>
+      </div>
+      <div className="relative h-2 rounded-full bg-secondary overflow-hidden">
+        <motion.div
+          className="absolute inset-y-0 left-0 rounded-full"
+          style={{ backgroundColor: color }}
+          initial={{ width: 0 }}
+          animate={{ width: `${score}%` }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+        />
+      </div>
+      <div className="text-[10px] text-muted-foreground mt-1.5">Weight: {weight} of overall fit</div>
     </div>
   );
 }

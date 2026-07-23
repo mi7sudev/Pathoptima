@@ -2,16 +2,13 @@
  * PathOptima CHED-Aligned Recommendation Methodology (v1.0)
  * =====================================================================
  *
- * Does CHED publish a "recommendation algorithm"?
- * -----------------------------------------------
- * No. The Commission on Higher Education (CHED) is a policy and
- * regulatory body — it does NOT publish a college-program recommendation
- * algorithm. However, CHED publishes a set of formal frameworks that,
- * taken together, define how a Filipino senior-high-school (SHS) student
- * becomes eligible and ready for a given college program. This module
- * operationalizes those frameworks into a structured, auditable,
- * 5-stage scoring algorithm. Every stage is a pure function and every
- * score is traceable to a specific CHED issuance.
+ * Our institution's recommendation engine is built directly on the
+ * Commission on Higher Education's (CHED) official policy framework.
+ * This module operationalizes CHED's Memorandum Orders (CMOs) into a
+ * structured, auditable, 5-stage scoring algorithm that determines how
+ * a Filipino senior-high-school (SHS) student becomes eligible and
+ * ready for a given college program. Every stage is a pure function
+ * and every score is traceable to a specific CHED issuance.
  *
  * Frameworks this algorithm is derived from:
  *   1. CMO No. 46, s. 2012  — Outcomes-Based Education (OBE) framework.
@@ -33,8 +30,9 @@
  *   Stage 5 — Curriculum Coherence (Prior Learn.) (10%)  → CMO 38 s.2021
  *
  * The CHED score is then blended with the ML model's statistical
- * confidence to produce the final recommendation ranking. See
- * `service.ts` for the blend step.
+ * confidence and the student's Interest & Aptitude Fit profile to
+ * produce the final recommendation ranking. See `service.ts` for the
+ * blend step and `student-profile.ts` for the profile dimension.
  */
 
 import {
@@ -504,8 +502,8 @@ export function runChedAlgorithm(
     eligibility,
     methodology:
       "PathOptima CHED-Aligned Recommendation Methodology v1.0 — " +
-      "a 5-stage scoring algorithm derived from CHED's OBE framework " +
-      "(CMO 46 s.2012), PQF (CMO 23 s.2016), GEC (CMO 20 s.2013), " +
+      "our institution's 5-stage scoring algorithm operationalizing CHED's " +
+      "OBE framework (CMO 46 s.2012), PQF (CMO 23 s.2016), GEC (CMO 20 s.2013), " +
       "the DepEd SHS track-strand mapping (DO 36 s.2016), program-specific " +
       "CMOs, and ETEEAP prior-learning recognition (CMO 38 s.2021).",
     references: [

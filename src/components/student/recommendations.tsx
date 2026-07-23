@@ -7,7 +7,7 @@ import {
   RefreshCw, CheckCircle2, Target, Calculator, Clock, Map, BookOpen, GraduationCap,
   DollarSign, Building2, Rocket, Lightbulb, Layers, LineChart, ArrowRight, Star,
   Compass, Wrench, ScrollText, TrendingUp as TrendingIcon,
-  Landmark, FileCheck, ShieldCheck, XCircle, Info,
+  Landmark, FileCheck, ShieldCheck, XCircle, Info, Heart, Sparkles, UserCheck,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,8 @@ import { useRouterStore } from "@/lib/stores/router-store";
 import { apiFetch } from "@/lib/stores/auth-store";
 import { useToast } from "@/hooks/use-toast";
 import { RecommendationResultView } from "@/components/student/recommendation-result-view";
+import { InterestProfileWizard } from "@/components/student/interest-profile-wizard";
+import type { InterestProfile } from "@lib/ml/student-profile";
 
 const CHART_COLORS = ["#95271D", "#C44521", "#E89B3C", "#B98A2E", "#6B4A2B", "#D4A537", "#B33B2A"];
 
@@ -42,6 +44,12 @@ export function StudentRecommendations() {
     track: "",
     english: "", math: "", science: "", filipino: "", ict: "", specializedSubjects: "",
   });
+  // Interest profile state
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [hasProfile, setHasProfile] = useState(false);
+  const [profile, setProfile] = useState<InterestProfile | null>(null);
+  // When true, the next generation should auto-start after the wizard completes
+  const [pendingGenerate, setPendingGenerate] = useState(false);
 
   // Auto-calculate GWA from the 6 subject grades
   const computedGWA = useMemo(() => {
@@ -56,7 +64,10 @@ export function StudentRecommendations() {
   useEffect(() => {
     (async () => {
       try {
-        const [meRes] = await Promise.all([apiFetch("/api/auth/me")]);
+        const [meRes, profileRes] = await Promise.all([
+          apiFetch("/api/auth/me"),
+          apiFetch("/api/student/interest-profile"),
+        ]);
         const p = meRes.profile;
         const a = meRes.academic;
         if (p) {
@@ -72,6 +83,11 @@ export function StudentRecommendations() {
             ict: a.ict?.toString() || "",
             specializedSubjects: a.specializedSubjects?.toString() || "",
           }));
+        }
+        // Load interest profile
+        if (profileRes?.hasProfile && profileRes.profile) {
+          setHasProfile(true);
+          setProfile(profileRes.profile);
         }
       } catch {} finally { setLoading(false); }
     })();
@@ -94,6 +110,24 @@ export function StudentRecommendations() {
       toast({ title: "Invalid grades", description: "Could not compute GWA from the provided grades.", variant: "destructive" });
       return;
     }
+    // If the student hasn't completed their interest profile yet, prompt
+    // them to do so before generating — this ensures the recommendation
+    // blends academic readiness WITH interest & aptitude fit.
+    if (!hasProfile) {
+      setPendingGenerate(true);
+      setWizardOpen(true);
+      toast({
+        title: "Complete your interest profile first",
+        description: "A quick 4-step evaluation will make your recommendation more accurate.",
+      });
+      return;
+    }
+    await doGenerate();
+  }
+
+  /** The actual generation call — separated so it can be triggered after
+   *  the wizard completes. */
+  async function doGenerate() {
     setGenerating(true);
     setRecommendation(null);
     try {
@@ -113,10 +147,30 @@ export function StudentRecommendations() {
         body: JSON.stringify(data),
       });
       setRecommendation(res.recommendation);
-      toast({ title: "Recommendation generated!", description: `${res.recommendation.program} (${res.recommendation.confidence}%)` });
+      const fitInfo = res.recommendation.profileFit
+        ? ` · Fit ${res.recommendation.profileFit.overallScore}%`
+        : "";
+      toast({ title: "Recommendation generated!", description: `${res.recommendation.program} (${res.recommendation.confidence}%${fitInfo})` });
     } catch (err: any) {
       toast({ title: "Generation failed", description: err.message, variant: "destructive" });
     } finally { setGenerating(false); }
+  }
+
+  /** Called when the wizard successfully saves the profile. */
+  function handleProfileComplete(savedProfile: InterestProfile) {
+    setHasProfile(true);
+    setProfile(savedProfile);
+    // If the user had clicked "Generate" which triggered the wizard,
+    // auto-start generation now that the profile is saved.
+    if (pendingGenerate) {
+      setPendingGenerate(false);
+      doGenerate();
+    }
+  }
+
+  /** Open the wizard to retake/update the profile. */
+  function handleUpdateProfile() {
+    setWizardOpen(true);
   }
 
   function downloadReport() {
@@ -365,6 +419,54 @@ on Higher Education policies. For questions, consult your guidance counselor.
                 <Calculator className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
                 <span>GWA is automatically calculated as the average of your 6 subject grades (English, Math, Science, Filipino, ICT, Specialized). Just enter your grades and the GWA updates instantly.</span>
               </div>
+
+              {/* Interest Profile status banner */}
+              <div className={`rounded-xl border p-4 flex items-start gap-3 transition-colors ${
+                hasProfile
+                  ? "border-emerald-500/30 bg-emerald-500/5"
+                  : "border-primary/30 bg-primary/5"
+              }`}>
+                <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                  hasProfile ? "bg-emerald-600 text-white" : "bg-primary text-primary-foreground"
+                }`}>
+                  {hasProfile ? <UserCheck className="w-4 h-4" /> : <Heart className="w-4 h-4" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="text-sm font-semibold">
+                      {hasProfile ? "Interest & Aptitude Profile Complete" : "Complete Your Interest Profile"}
+                    </p>
+                    {hasProfile && profile?.completedAt && (
+                      <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground">
+                        Updated {new Date(profile.completedAt).toLocaleDateString()}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {hasProfile
+                      ? "Your RIASEC interests, career goals, strengths, and work values will be blended with your academic grades for a more personalized recommendation."
+                      : "A quick 4-step evaluation (RIASEC interests, career goals, strengths, work values) that makes your recommendation more accurate and personalized."}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant={hasProfile ? "outline" : "default"}
+                  size="sm"
+                  onClick={handleUpdateProfile}
+                  className={
+                    hasProfile
+                      ? "border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/10 shrink-0"
+                      : "bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
+                  }
+                >
+                  {hasProfile ? (
+                    <span className="flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5" /> Update</span>
+                  ) : (
+                    <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> Start Evaluation</span>
+                  )}
+                </Button>
+              </div>
+
               <Button type="submit" disabled={generating} className="bg-primary text-primary-foreground hover:bg-primary/90">
                 {generating ? (
                   <span className="flex items-center gap-2"><RefreshCw className="w-4 h-4 animate-spin" /> Analyzing with Decision Tree...</span>
@@ -429,12 +531,24 @@ on Higher Education policies. For questions, consult your guidance counselor.
               <Compass className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-semibold mb-2">Ready to find your path?</h3>
-            <p className="text-sm text-muted-foreground max-w-md mx-auto">
-              Fill in your academic information above and click Generate Recommendation. Our Decision Tree model will analyze your data and provide personalized college program recommendations with confidence scores.
+            <p className="text-sm text-muted-foreground max-w-lg mx-auto">
+              Fill in your academic information above, complete the 4-step interest
+              evaluation, and click Generate Recommendation. Our system blends your
+              <strong className="text-foreground"> academic grades</strong>,
+              <strong className="text-foreground"> CHED framework alignment</strong>, and
+              <strong className="text-foreground"> interest &amp; aptitude profile</strong> for
+              a truly personalized college program recommendation.
             </p>
           </CardContent>
         </Card>
       )}
+
+      {/* Interest Profile Evaluation Wizard */}
+      <InterestProfileWizard
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        onComplete={handleProfileComplete}
+      />
     </div>
   );
 }

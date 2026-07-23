@@ -34,6 +34,12 @@ import {
   type ChedAlgorithmResult,
   type StageResult,
 } from "./ched-algorithm";
+import {
+  computeProfileMatch,
+  parseProfile,
+  type InterestProfile,
+  type ProfileMatchResult,
+} from "./student-profile";
 
 // In-memory model store (singleton per server process)
 let currentModel: TrainedModel | null = null;
@@ -49,6 +55,10 @@ export type PredictionInput = {
   ict: number;
   specializedSubjects: number;
   customSubjects?: { name: string; grade: number }[];
+  /** Optional: the student's multi-dimensional interest profile. When
+   *  provided, an Interest & Aptitude Fit score is computed and blended
+   *  into the final confidence. */
+  interestProfile?: InterestProfile | null;
 };
 
 export type Recommendation = {
@@ -103,6 +113,13 @@ export type Recommendation = {
    * CHED issuance. See `ched-algorithm.ts` for the full methodology.
    */
   chedAlgorithm: ChedAlgorithmResult;
+  /**
+   * Multi-dimensional Interest & Aptitude Fit (RIASEC + career goals +
+   * strengths + work values). Null when the student has not yet
+   * completed the profile evaluation — the blend then falls back to
+   * academic + ML only. See `student-profile.ts`.
+   */
+  profileFit: ProfileMatchResult | null;
 };
 
 /** Ensure model is loaded; train if needed */
@@ -180,6 +197,13 @@ export async function generateRecommendation(
   // See src/lib/ml/ched-algorithm.ts for the full methodology.
   const chedAlgorithm = runChedAlgorithm(input, program);
 
+  // ---- Multi-dimensional Interest & Aptitude Fit ----
+  // See src/lib/ml/student-profile.ts for the 4-dimension scoring model
+  // (RIASEC interests, career goals, strengths, work values). When the
+  // student has not yet completed the profile evaluation, this is null
+  // and the blend falls back to ML + CHED only.
+  const profileFit = computeProfileMatch(input.interestProfile || null, program);
+
   // ---- CHED alignment layer (legacy summary fields, kept for UI compat) ----
   const chedInfo = getChedInfo(program);
   const trackAlignment = computeChedTrackAlignment(input.track, program);
@@ -237,16 +261,30 @@ export async function generateRecommendation(
       ? "Partially Compliant"
       : "Non-Compliant";
 
-  // Blend ML confidence with the formal CHED-derived algorithm score.
-  // The CHED algorithm produces a 0-100 score across 5 CMO-referenced
-  // stages (track eligibility, OBE readiness, PQF rigor, subject
-  // compliance, curriculum coherence). We use it as the policy layer
-  // on top of the statistical ML layer.
-  const chedWeight = 0.4; // CHED framework carries 40% of final confidence
+  // ---- Final confidence blend ----
+  // Three signal sources contribute to the final confidence:
+  //   1. ML model statistical confidence (pattern-match on grades/track)
+  //   2. CHED-derived academic readiness (5 CMO-referenced stages)
+  //   3. Interest & Aptitude Fit (RIASEC + goals + strengths + values)
+  //
+  // When the student has completed the interest profile, all three
+  // contribute (ML 20%, CHED 45%, Profile 35%). When not, we fall back
+  // to ML + CHED only (ML 60%, CHED 40%) to preserve backward compat.
   const chedScoreFrac = chedAlgorithm.overallScore / 100;
-  let blendedConfidence =
-    mlConfidence * (1 - chedWeight) +
-    chedScoreFrac * chedWeight;
+  let blendedConfidence: number;
+  if (profileFit) {
+    const mlW = 0.20;
+    const chedW = 0.45;
+    const profileW = 0.35;
+    blendedConfidence =
+      mlConfidence * mlW +
+      chedScoreFrac * chedW +
+      (profileFit.overallScore / 100) * profileW;
+  } else {
+    const chedWeight = 0.4;
+    blendedConfidence =
+      mlConfidence * (1 - chedWeight) + chedScoreFrac * chedWeight;
+  }
   // Apply a hard penalty when CHED stage 1 (eligibility gate) fails —
   // the student's track is NOT in CHED's aligned-track list.
   if (!chedAlgorithm.stages[0].passed) {
@@ -268,6 +306,11 @@ export async function generateRecommendation(
       `Stage 4 (Subject Compliance, ${chedInfo.cmo}): ${chedAlgorithm.stages[3].score}/100.`
     );
     parts.push(`Overall CHED compliance: ${overallCompliance}% — ${complianceStatus}.`);
+    if (profileFit) {
+      parts.push(
+        `Interest & Aptitude Fit (RIASEC + goals + strengths + values): ${profileFit.overallScore}/100.`
+      );
+    }
     return parts.join(" ");
   })();
 
@@ -325,6 +368,10 @@ export async function generateRecommendation(
   }
   // Append CHED context to the explanation
   explanationParts.push(chedSummary);
+  // Append Interest & Aptitude Fit context
+  if (profileFit) {
+    explanationParts.push(profileFit.summary);
+  }
 
   const explanation = explanationParts.join(" ");
 
@@ -422,6 +469,7 @@ export async function generateRecommendation(
       summary: chedSummary,
     },
     chedAlgorithm,
+    profileFit,
   };
 }
 

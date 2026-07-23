@@ -215,7 +215,7 @@ export function StudentChedAlgorithm() {
       animate={{ opacity: 1, y: 0 }}
       className="space-y-6"
     >
-      {/* Hero — direct answer to "Does CHED provide an algorithm?" */}
+      {/* Hero — Our CHED-Aligned Recommendation Methodology */}
       <Card className="glass-strong border-border hero-shadow overflow-hidden">
         <CardContent className="p-6 sm:p-8">
           <div className="flex flex-col md:flex-row md:items-start gap-5">
