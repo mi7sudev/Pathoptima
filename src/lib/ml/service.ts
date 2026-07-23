@@ -24,6 +24,11 @@ import {
   buildFeatures,
   getProgramInfo,
 } from "./training-data";
+import {
+  getChedInfo,
+  computeChedTrackAlignment,
+  CHED_GENERAL_GUIDELINES,
+} from "./ched-data";
 
 // In-memory model store (singleton per server process)
 let currentModel: TrainedModel | null = null;
@@ -68,6 +73,24 @@ export type Recommendation = {
   weaknesses: string[];
   topPrograms: { program: string; confidence: number }[];
   matchAnalysis: { subject: string; grade: number; relevance: string; level: "Excellent" | "Good" | "Average" | "Needs Improvement" }[];
+  // CHED (Commission on Higher Education) alignment
+  ched: {
+    cmo: string;
+    cmoTitle: string;
+    pqfLevel: number;
+    duration: string;
+    alignedTracks: string[];
+    relatedSubjects: string[];
+    professionalLicense?: string;
+    coeField?: string;
+    programGuidelines: string[];
+    generalGuidelines: string[];
+    trackAlignment: { score: number; aligned: boolean; status: "Aligned" | "Adjacent" | "Not Aligned" };
+    subjectCompliance: { subject: string; grade: number; required: boolean; met: boolean }[];
+    overallCompliance: number; // 0-100
+    complianceStatus: "Fully Compliant" | "Partially Compliant" | "Non-Compliant";
+    summary: string;
+  };
 };
 
 /** Ensure model is loaded; train if needed */
@@ -138,8 +161,90 @@ export async function generateRecommendation(
 
   const best = topPrograms[0];
   const program = best?.program || "BS Information Technology";
-  const confidence = best?.confidence || 0.5;
+  const mlConfidence = best?.confidence || 0.5;
   const info = getProgramInfo(program);
+
+  // ---- CHED alignment layer ----
+  const chedInfo = getChedInfo(program);
+  const trackAlignment = computeChedTrackAlignment(input.track, program);
+
+  // CHED subject compliance: for each CHED-related subject, check the student
+  // has it and meets a CHED-aligned benchmark (>= 80 to be considered "met").
+  const subjectLabelToKey: Record<string, keyof PredictionInput | "custom"> = {
+    English: "english",
+    Mathematics: "math",
+    Science: "science",
+    Filipino: "filipino",
+    ICT: "ict",
+    "Specialized Subjects": "specializedSubjects",
+  };
+  const chedBenchmark = 80; // minimum grade CHED-aligned programs generally expect
+  const subjectCompliance = chedInfo.relatedSubjects.map((subj) => {
+    const key = subjectLabelToKey[subj];
+    let grade: number | null = null;
+    if (key && key !== "custom") {
+      const v = input[key as "english" | "math" | "science" | "filipino" | "ict" | "specializedSubjects"];
+      if (typeof v === "number") grade = v;
+    } else if (key === "custom") {
+      // Match a custom subject by name (case-insensitive partial)
+      const cs = (input.customSubjects || []).find((c) =>
+        c.name.toLowerCase().includes(subj.toLowerCase()) || subj.toLowerCase().includes(c.name.toLowerCase())
+      );
+      if (cs) grade = cs.grade;
+    } else {
+      // Subjects not in the standard 6 (e.g. Arts, Chemistry, Physics, Biology)
+      const cs = (input.customSubjects || []).find((c) =>
+        c.name.toLowerCase().includes(subj.toLowerCase()) || subj.toLowerCase().includes(c.name.toLowerCase())
+      );
+      if (cs) grade = cs.grade;
+    }
+    return {
+      subject: subj,
+      grade: grade ?? 0,
+      required: true,
+      met: grade != null && grade >= chedBenchmark,
+    };
+  });
+
+  // Overall CHED compliance: weighted blend of track alignment + subject compliance
+  const subjectMetRatio =
+    subjectCompliance.length > 0
+      ? subjectCompliance.filter((s) => s.met).length / subjectCompliance.length
+      : 0;
+  const overallCompliance = Math.round(
+    (trackAlignment.score * 0.5 + subjectMetRatio * 100 * 0.5)
+  );
+  const complianceStatus: "Fully Compliant" | "Partially Compliant" | "Non-Compliant" =
+    overallCompliance >= 85 && trackAlignment.aligned
+      ? "Fully Compliant"
+      : overallCompliance >= 50
+      ? "Partially Compliant"
+      : "Non-Compliant";
+
+  // Blend ML confidence with CHED track alignment to produce final confidence.
+  // CHED track mismatch penalizes the recommendation; alignment boosts it.
+  const chedWeight = 0.3;
+  let blendedConfidence =
+    mlConfidence * (1 - chedWeight) +
+    (trackAlignment.score / 100) * chedWeight;
+  // Further nudge by subject compliance
+  blendedConfidence = blendedConfidence * 0.8 + (subjectMetRatio) * 0.2;
+  blendedConfidence = Math.max(0, Math.min(1, blendedConfidence));
+  const confidence = blendedConfidence;
+
+  // CHED summary sentence for the explanation/UI
+  const chedSummary = (() => {
+    const parts: string[] = [];
+    parts.push(
+      `Per CHED guidelines, your ${input.track} track is ${trackAlignment.status.toLowerCase()} with ${program} (${trackAlignment.score}% track alignment).`
+    );
+    const metCount = subjectCompliance.filter((s) => s.met).length;
+    parts.push(
+      `${metCount} of ${subjectCompliance.length} CHED-related subjects meet the benchmark (≥${chedBenchmark}).`
+    );
+    parts.push(`Overall CHED compliance: ${overallCompliance}% — ${complianceStatus}.`);
+    return parts.join(" ");
+  })();
 
   // Determine strengths and weaknesses
   const subjectNames = ["english", "math", "science", "filipino", "ict", "specializedSubjects"] as const;
@@ -193,6 +298,8 @@ export async function generateRecommendation(
   } else if (input.gwa >= 85) {
     explanationParts.push("Your solid academic standing aligns well with this program.");
   }
+  // Append CHED context to the explanation
+  explanationParts.push(chedSummary);
 
   const explanation = explanationParts.join(" ");
 
@@ -272,6 +379,23 @@ export async function generateRecommendation(
       program: p.program,
       confidence: Math.round(p.confidence * 1000) / 10,
     })),
+    ched: {
+      cmo: chedInfo.cmo,
+      cmoTitle: chedInfo.cmoTitle,
+      pqfLevel: chedInfo.pqfLevel,
+      duration: chedInfo.duration,
+      alignedTracks: chedInfo.alignedTracks,
+      relatedSubjects: chedInfo.relatedSubjects,
+      professionalLicense: chedInfo.professionalLicense,
+      coeField: chedInfo.coeField,
+      programGuidelines: chedInfo.guidelines,
+      generalGuidelines: CHED_GENERAL_GUIDELINES,
+      trackAlignment,
+      subjectCompliance,
+      overallCompliance,
+      complianceStatus,
+      summary: chedSummary,
+    },
   };
 }
 
