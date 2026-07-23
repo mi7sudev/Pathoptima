@@ -1,0 +1,275 @@
+/**
+ * ML Service - manages the Decision Tree model lifecycle.
+ * The model is trained on startup and can be retrained by admin.
+ * Persisted to DB as MLModelMeta; the tree itself is kept in memory.
+ */
+
+import { db } from "@/lib/db";
+import {
+  trainDecisionTree,
+  trainTestSplit,
+  evaluate,
+  predictTopN,
+  traceDecisionPath,
+  type TrainedModel,
+  type Metrics,
+  type TreeNode,
+} from "./decision-tree";
+import {
+  FEATURE_NAMES,
+  TRACKS,
+  TRACK_ENCODING,
+  COLLEGE_PROGRAMS,
+  generateDataset,
+  buildFeatures,
+  getProgramInfo,
+} from "./training-data";
+
+// In-memory model store (singleton per server process)
+let currentModel: TrainedModel | null = null;
+let currentMetrics: Metrics | null = null;
+
+export type PredictionInput = {
+  track: string;
+  gwa: number;
+  english: number;
+  math: number;
+  science: number;
+  filipino: number;
+  ict: number;
+  specializedSubjects: number;
+};
+
+export type Recommendation = {
+  program: string;
+  confidence: number;
+  description: string;
+  fullDescription: string;
+  careers: string[];
+  careerPath: { role: string; level: string; years: string; description: string }[];
+  coreSkills: string[];
+  skillsToDevelop: string[];
+  duration: string;
+  curriculum: string[];
+  prerequisites: string[];
+  industries: string[];
+  salaryRange: { entry: string; mid: string; senior: string };
+  outlook: string;
+  demandLevel: string;
+  furtherStudy: string[];
+  certifications: string[];
+  guidelines: string[];
+  bestForTracks: string[];
+  matchingTrack: string;
+  decisionPath: string[];
+  explanation: string;
+  strengths: string[];
+  weaknesses: string[];
+  topPrograms: { program: string; confidence: number }[];
+  matchAnalysis: { subject: string; grade: number; relevance: string; level: "Excellent" | "Good" | "Average" | "Needs Improvement" }[];
+};
+
+/** Ensure model is loaded; train if needed */
+export async function ensureModel(): Promise<TrainedModel> {
+  if (currentModel) return currentModel;
+  return await retrainModel();
+}
+
+/** Retrain the model from the Dataset table (or synthetic seed) and persist metrics */
+export async function retrainModel(): Promise<TrainedModel> {
+  // Pull dataset rows from DB
+  const rows = await db.dataset.findMany();
+  let samples;
+  if (rows.length >= 20) {
+    samples = rows.map((r) => ({
+      features: [
+        TRACK_ENCODING[r.track] ?? 4,
+        r.gwa,
+        r.english,
+        r.math,
+        r.science,
+        r.filipino,
+        r.ict,
+        r.specializedSubjects,
+      ],
+      label: r.collegeProgram,
+    }));
+  } else {
+    // Fall back to synthetic dataset
+    samples = generateDataset(600);
+  }
+
+  const { train, test } = trainTestSplit(samples, 0.2);
+  const model = trainDecisionTree(train, [...FEATURE_NAMES], 8, 4);
+  const metrics = evaluate(model.tree, test);
+
+  currentModel = model;
+  currentMetrics = metrics;
+
+  // Persist metadata to DB
+  const lastVersion = await db.mLModelMeta.findFirst({
+    orderBy: { version: "desc" },
+  });
+  await db.mLModelMeta.create({
+    data: {
+      version: (lastVersion?.version || 0) + 1,
+      accuracy: metrics.accuracy,
+      precision: metrics.precision,
+      recall: metrics.recall,
+      f1Score: metrics.f1Score,
+      samples: samples.length,
+      features: JSON.stringify([...FEATURE_NAMES]),
+      confusionMatrix: JSON.stringify(metrics.confusionMatrix),
+    },
+  });
+
+  return model;
+}
+
+/** Generate a recommendation for a student */
+export async function generateRecommendation(
+  input: PredictionInput
+): Promise<Recommendation> {
+  const model = await ensureModel();
+  const features = buildFeatures(input);
+  const topPrograms = predictTopN(model.tree, features, 5);
+  const decisionPath = traceDecisionPath(model.tree, features, [...FEATURE_NAMES]);
+
+  const best = topPrograms[0];
+  const program = best?.program || "BS Information Technology";
+  const confidence = best?.confidence || 0.5;
+  const info = getProgramInfo(program);
+
+  // Determine strengths and weaknesses
+  const subjectNames = ["english", "math", "science", "filipino", "ict", "specializedSubjects"] as const;
+  const subjectLabels: Record<string, string> = {
+    english: "English",
+    math: "Mathematics",
+    science: "Science",
+    filipino: "Filipino",
+    ict: "ICT",
+    specializedSubjects: "Specialized Subjects",
+  };
+  const subjectValues: { name: string; value: number }[] = subjectNames.map((s) => ({
+    name: subjectLabels[s],
+    value: input[s] as number,
+  }));
+  const strengths = subjectValues
+    .filter((s) => s.value >= 88)
+    .sort((a, b) => b.value - a.value)
+    .map((s) => `${s.name} (${s.value})`);
+  const weaknesses = subjectValues
+    .filter((s) => s.value < 83)
+    .sort((a, b) => a.value - b.value)
+    .map((s) => `${s.name} (${s.value})`);
+
+  if (strengths.length === 0) {
+    const top = subjectValues.sort((a, b) => b.value - a.value).slice(0, 2);
+    strengths.push(...top.map((s) => `${s.name} (${s.value})`));
+  }
+
+  // Build human-readable explanation
+  const explanationParts: string[] = [];
+  explanationParts.push(
+    `Based on your ${input.track} track specialization with a GWA of ${input.gwa}, the Decision Tree model identified this program as your strongest match.`
+  );
+  if (strengths.length > 0) {
+    explanationParts.push(`Your strongest subjects are ${strengths.join(", ")}.`);
+  }
+  if (weaknesses.length > 0) {
+    explanationParts.push(`Consider improving in ${weaknesses.join(", ")}.`);
+  }
+  if (input.gwa >= 90) {
+    explanationParts.push("Your excellent overall academic performance strongly supports this recommendation.");
+  } else if (input.gwa >= 85) {
+    explanationParts.push("Your solid academic standing aligns well with this program.");
+  }
+
+  const explanation = explanationParts.join(" ");
+
+  // Build detailed match analysis - relevance of each subject to the recommended program
+  const subjectRelevance: Record<string, (program: string) => string> = {
+    english: (p) => {
+      if (p.includes("Communication") || p.includes("English") || p.includes("Education") || p.includes("Laws") || p.includes("Psychology")) return "Critical";
+      if (p.includes("Business") || p.includes("Marketing") || p.includes("Management") || p.includes("Nursing")) return "High";
+      return "Moderate";
+    },
+    math: (p) => {
+      if (p.includes("Engineering") || p.includes("Computer") || p.includes("Mathematics") || p.includes("Physics") || p.includes("Finance") || p.includes("Economics") || p.includes("Accountancy")) return "Critical";
+      if (p.includes("Science") || p.includes("Information") || p.includes("Architecture")) return "High";
+      return "Moderate";
+    },
+    science: (p) => {
+      if (p.includes("Nursing") || p.includes("Medical") || p.includes("Pharmacy") || p.includes("Biology") || p.includes("Chemistry") || p.includes("Physics") || p.includes("Engineering")) return "Critical";
+      if (p.includes("Computer") || p.includes("Information") || p.includes("Architecture")) return "High";
+      return "Moderate";
+    },
+    filipino: (p) => {
+      if (p.includes("Education") || p.includes("Filipino")) return "High";
+      return "Moderate";
+    },
+    ict: (p) => {
+      if (p.includes("Computer") || p.includes("Information") || p.includes("Electronics") || p.includes("Entertainment") || p.includes("Industrial")) return "Critical";
+      if (p.includes("Engineering") || p.includes("Business") || p.includes("Accountancy")) return "High";
+      return "Moderate";
+    },
+    specializedSubjects: (p) => {
+      return "High";
+    },
+  };
+
+  const matchAnalysis = subjectValues.map((s) => {
+    const rawName = s.name === "Mathematics" ? "math" : s.name === "Science" ? "science" : s.name === "English" ? "english" : s.name === "Filipino" ? "filipino" : s.name === "ICT" ? "ict" : "specializedSubjects";
+    const relevance = subjectRelevance[rawName] ? subjectRelevance[rawName](program) : "Moderate";
+    const level: "Excellent" | "Good" | "Average" | "Needs Improvement" =
+      s.value >= 93 ? "Excellent" : s.value >= 88 ? "Good" : s.value >= 83 ? "Average" : "Needs Improvement";
+    return { subject: s.name, grade: s.value, relevance, level };
+  });
+
+  return {
+    program,
+    confidence: Math.round(confidence * 1000) / 10,
+    description: info.description,
+    fullDescription: info.fullDescription,
+    careers: info.careers,
+    careerPath: info.careerPath,
+    coreSkills: info.coreSkills,
+    skillsToDevelop: info.skillsToDevelop,
+    duration: info.duration,
+    curriculum: info.curriculum,
+    prerequisites: info.prerequisites,
+    industries: info.industries,
+    salaryRange: info.salaryRange,
+    outlook: info.outlook,
+    demandLevel: info.demandLevel,
+    furtherStudy: info.furtherStudy,
+    certifications: info.certifications,
+    guidelines: info.guidelines,
+    bestForTracks: info.bestForTracks,
+    matchingTrack: input.track,
+    decisionPath,
+    explanation,
+    strengths,
+    weaknesses,
+    matchAnalysis,
+    topPrograms: topPrograms.map((p) => ({
+      program: p.program,
+      confidence: Math.round(p.confidence * 1000) / 10,
+    })),
+  };
+}
+
+/** Get current model metrics */
+export async function getModelMetrics(): Promise<{
+  metrics: Metrics | null;
+  model: TrainedModel | null;
+  meta: Awaited<ReturnType<typeof db.mLModelMeta.findFirst>>;
+}> {
+  await ensureModel();
+  const meta = await db.mLModelMeta.findFirst({
+    orderBy: { version: "desc" },
+  });
+  return { metrics: currentMetrics, model: currentModel, meta };
+}
+
+export { COLLEGE_PROGRAMS, TRACKS, TRACK_ENCODING, FEATURE_NAMES };

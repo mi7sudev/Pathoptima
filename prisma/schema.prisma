@@ -1,0 +1,151 @@
+// PathOptima - Prisma Schema
+// Decision Support System for College Program Recommendations
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  fullname      String
+  email         String    @unique
+  password      String
+  role          String    @default("STUDENT") // STUDENT | ADMIN
+  profilePicture String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  profile       StudentProfile?
+  academic      AcademicRecord?
+  recommendations RecommendationResult[]
+  surveys       SurveyResponse[]
+  transcripts   Transcript[]
+  notifications Notification[]
+  logs          ActivityLog[]
+}
+
+model StudentProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  school         String?
+  track          String?  // STEM | ABM | HUMSS | TVL | GAS
+  gwa            Float?
+  gender         String?
+  age            Int?
+  graduationYear Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model AcademicRecord {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  english              Float?
+  math                 Float?
+  science              Float?
+  filipino             Float?
+  ict                  Float?
+  specializedSubjects  Float?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+}
+
+model RecommendationResult {
+  id                  String   @id @default(cuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recommendedProgram  String
+  confidence          Float
+  decisionPath        String
+  explanation         String
+  strengths           String   // JSON array
+  weaknesses          String   // JSON array
+  matchingTrack       String
+  careers             String   // JSON array
+  topPrograms         String   // JSON array of {program, confidence}
+  createdAt           DateTime @default(now())
+}
+
+model SurveyResponse {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question   String
+  answer     String
+  category   String   // Perceived Alignment | Academic Confidence | Decision Satisfaction | Awareness
+  createdAt  DateTime @default(now())
+}
+
+model Transcript {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName  String
+  fileType  String   // PDF | IMAGE | MANUAL
+  filePath  String?
+  status    String   @default("PENDING") // PENDING | EXTRACTED | FAILED
+  extracted String?  // JSON of extracted data
+  createdAt DateTime @default(now())
+}
+
+model Dataset {
+  id                   String   @id @default(cuid())
+  track                String
+  gwa                  Float
+  english              Float
+  math                 Float
+  science              Float
+  filipino             Float
+  ict                  Float
+  specializedSubjects  Float
+  collegeProgram       String
+  createdAt            DateTime @default(now())
+}
+
+model CollegeProgram {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  trackMatch  String   // JSON array of matching tracks
+  careers     String   // JSON array of careers
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+}
+
+model MLModelMeta {
+  id            String   @id @default(cuid())
+  version       Int      @default(1)
+  accuracy      Float
+  precision     Float
+  recall        Float
+  f1Score       Float
+  samples       Int
+  features      String   // JSON
+  trainedAt     DateTime @default(now())
+  confusionMatrix String? // JSON
+}
