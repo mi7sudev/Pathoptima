@@ -56,15 +56,19 @@ export function DashboardShell({
       {/* Sidebar (desktop) */}
       <aside className="hidden lg:flex flex-col fixed left-0 top-0 bottom-0 w-64 glass border-r border-border z-40">
         <div className="h-16 flex items-center px-6 border-b border-border">
-          <button onClick={() => navigate(isAdmin ? "admin-dashboard" : "student-dashboard")} className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
-              <GraduationCap className="w-5 h-5 text-white" />
+          <button onClick={() => navigate(isAdmin ? "admin-dashboard" : "student-dashboard")} className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
+              <GraduationCap className="w-5 h-5" />
             </div>
-            <span className="font-bold text-foreground">PathOptima</span>
+            <div className="leading-none">
+              <span className="font-display font-semibold text-[1.05rem] text-foreground tracking-tight">PathOptima</span>
+              <span className="block text-[0.625rem] text-muted-foreground tracking-wider uppercase mt-0.5">Guidance Portal</span>
+            </div>
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+        <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
+          <div className="px-3 py-2"><span className="eyebrow">Menu</span></div>
           {navItems.map((item) => {
             const active = route === item.route;
             return (
@@ -72,9 +76,9 @@ export function DashboardShell({
                 key={item.route}
                 onClick={() => handleNav(item.route)}
                 className={cn(
-                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
+                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all font-medium",
                   active
-                    ? "bg-primary/10 text-primary font-semibold"
+                    ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                 )}
               >
@@ -89,7 +93,7 @@ export function DashboardShell({
         <div className="p-3 border-t border-border">
           <div className="flex items-center gap-3 p-2 rounded-lg">
             <Avatar className="w-9 h-9">
-              <AvatarFallback className="bg-primary text-primary-foreground text-sm">
+              <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
                 {user?.fullname?.charAt(0)?.toUpperCase() || "U"}
               </AvatarFallback>
             </Avatar>
@@ -123,17 +127,21 @@ export function DashboardShell({
               className="fixed left-0 top-0 bottom-0 w-72 glass-strong border-r border-border z-50 lg:hidden flex flex-col"
             >
               <div className="h-16 flex items-center justify-between px-6 border-b border-border">
-                <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center">
-                    <GraduationCap className="w-5 h-5 text-white" />
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
+                    <GraduationCap className="w-5 h-5" />
                   </div>
-                  <span className="font-bold text-foreground">PathOptima</span>
+                  <div className="leading-none">
+                    <span className="font-display font-semibold text-[1.05rem] text-foreground tracking-tight">PathOptima</span>
+                    <span className="block text-[0.625rem] text-muted-foreground tracking-wider uppercase mt-0.5">Guidance Portal</span>
+                  </div>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => setSidebarOpen(false)}>
                   <X className="w-5 h-5" />
                 </Button>
               </div>
-              <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+              <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
+                <div className="px-3 py-2"><span className="eyebrow">Menu</span></div>
                 {navItems.map((item) => {
                   const active = route === item.route;
                   return (
@@ -141,9 +149,9 @@ export function DashboardShell({
                       key={item.route}
                       onClick={() => handleNav(item.route)}
                       className={cn(
-                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all",
+                        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all font-medium",
                         active
-                          ? "bg-primary/10 text-primary font-semibold"
+                          ? "bg-primary/10 text-primary"
                           : "text-muted-foreground hover:text-foreground hover:bg-secondary"
                       )}
                     >
@@ -166,17 +174,17 @@ export function DashboardShell({
       {/* Main */}
       <div className="flex-1 lg:ml-64 flex flex-col min-w-0">
         {/* Topbar */}
-        <header className="h-16 sticky top-0 z-30 topbar-gradient border-b border-border flex items-center justify-between px-4 sm:px-6 text-white">
+        <header className="h-16 sticky top-0 z-30 topbar-gradient border-b border-black/10 flex items-center justify-between px-4 sm:px-6 text-white">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" className="lg:hidden text-white hover:bg-white/15 hover:text-white" onClick={() => setSidebarOpen(true)}>
               <Menu className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="text-lg font-semibold leading-tight text-white drop-shadow-sm">{title}</h1>
-              {subtitle && <p className="text-xs text-white/75">{subtitle}</p>}
+              <h1 className="font-display text-lg font-semibold leading-tight text-white tracking-tight">{title}</h1>
+              {subtitle && <p className="text-xs text-white/70 mt-0.5">{subtitle}</p>}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <Button
               variant="ghost"
               size="icon"
@@ -188,10 +196,10 @@ export function DashboardShell({
             </Button>
             <Button variant="ghost" size="icon" className="text-white hover:bg-white/15 hover:text-white relative" onClick={() => navigate(isAdmin ? "admin-logs" : "student-notifications")}>
               <Bell className="w-4 h-4" />
-              <span className="absolute top-1 right-1 w-2 h-2 bg-amber-300 rounded-full ring-2 ring-white/40" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-300 rounded-full ring-2 ring-black/20" />
             </Button>
-            <Avatar className="w-8 h-8 cursor-pointer ring-2 ring-white/40" onClick={() => navigate(isAdmin ? "admin-dashboard" : "student-profile")}>
-              <AvatarFallback className="bg-white/20 text-white text-xs">
+            <Avatar className="w-8 h-8 cursor-pointer ring-2 ring-white/40 ml-1" onClick={() => navigate(isAdmin ? "admin-dashboard" : "student-profile")}>
+              <AvatarFallback className="bg-white/20 text-white text-xs font-medium">
                 {user?.fullname?.charAt(0)?.toUpperCase() || "U"}
               </AvatarFallback>
             </Avatar>

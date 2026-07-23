@@ -7,6 +7,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
+  --font-serif: var(--font-serif);
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -25,6 +26,13 @@
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -47,21 +55,29 @@
   --radius: 0.625rem;
   /* Warm cream institutional palette: #FFFAF3 / #FFF2DB / #FFE5BF with deep red #95271D */
   --background: #FFFAF3;
-  --foreground: #2E1A10;
+  --foreground: #221007;
   --card: #FFFFFF;
-  --card-foreground: #2E1A10;
+  --card-foreground: #221007;
   --popover: #FFFFFF;
-  --popover-foreground: #2E1A10;
+  --popover-foreground: #221007;
   --primary: #95271D;
   --primary-foreground: #FFFAF3;
   --secondary: #FFF2DB;
   --secondary-foreground: #6B2A1A;
   --muted: #FBF1E2;
-  --muted-foreground: #7A5C44;
+  --muted-foreground: #6B5847;
   --accent: #FFE5BF;
   --accent-foreground: #6B2A1A;
+  /* Semantic status colors — proper university-system discipline */
   --destructive: #B91C1C;
-  --border: #ECDBBA;
+  --destructive-foreground: #FFFAF3;
+  --success: #047857;
+  --success-foreground: #F0FDF4;
+  --warning: #B45309;
+  --warning-foreground: #FFFBEB;
+  --info: #1E5A6E;
+  --info-foreground: #F0F9FF;
+  --border: #E8D7B5;
   --input: #F3E6CD;
   --ring: #95271D;
   /* Chart colors — warm institutional palette (red → amber → olive → clay) */
@@ -70,32 +86,39 @@
   --chart-3: #E89B3C;
   --chart-4: #B98A2E;
   --chart-5: #6B4A2B;
-  --sidebar: #FFFCF7;
-  --sidebar-foreground: #2E1A10;
+  --sidebar: #FBF5EA;
+  --sidebar-foreground: #221007;
   --sidebar-primary: #95271D;
   --sidebar-primary-foreground: #FFFAF3;
   --sidebar-accent: #FFF2DB;
   --sidebar-accent-foreground: #6B2A1A;
-  --sidebar-border: #ECDBBA;
+  --sidebar-border: #E8D7B5;
   --sidebar-ring: #95271D;
 }
 
 .dark {
-  --background: #241611;
+  --background: #1E130D;
   --foreground: #FBF1E2;
-  --card: #321F17;
+  --card: #2B1A13;
   --card-foreground: #FBF1E2;
-  --popover: #321F17;
+  --popover: #2B1A13;
   --popover-foreground: #FBF1E2;
   --primary: #D4573F;
   --primary-foreground: #FFFAF3;
   --secondary: #43291D;
   --secondary-foreground: #FFE5BF;
-  --muted: #3B2419;
+  --muted: #352017;
   --muted-foreground: #C9A886;
   --accent: #5C3324;
   --accent-foreground: #FFE5BF;
   --destructive: #DC2626;
+  --destructive-foreground: #FFFAF3;
+  --success: #10B981;
+  --success-foreground: #052E1B;
+  --warning: #D97706;
+  --warning-foreground: #2A1605;
+  --info: #5BA3C0;
+  --info-foreground: #082432;
   --border: rgba(255, 229, 191, 0.14);
   --input: rgba(255, 229, 191, 0.16);
   --ring: #D4573F;
@@ -104,11 +127,11 @@
   --chart-3: #D4A537;
   --chart-4: #B33B2A;
   --chart-5: #C9A886;
-  --sidebar: #2A1A14;
+  --sidebar: #241611;
   --sidebar-foreground: #FBF1E2;
   --sidebar-primary: #D4573F;
   --sidebar-primary-foreground: #FFFAF3;
-  --sidebar-accent: #3B2419;
+  --sidebar-accent: #352017;
   --sidebar-accent-foreground: #FFE5BF;
   --sidebar-border: rgba(255, 229, 191, 0.12);
   --sidebar-ring: #D4573F;
@@ -221,10 +244,83 @@
   /* Small uppercase eyebrow label, institutional tone */
   .eyebrow {
     text-transform: uppercase;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.16em;
     font-size: 0.6875rem;
     font-weight: 600;
     color: var(--muted-foreground);
+  }
+
+  /* Serif display — for brand wordmark, page H1/H2, and large numeric values.
+     Gives the system its university-publication gravitas. */
+  .font-display {
+    font-family: var(--font-serif), Georgia, "Times New Roman", serif;
+    font-feature-settings: "liga" 1, "kern" 1;
+  }
+  .stat-value {
+    font-family: var(--font-serif), Georgia, serif;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+  }
+
+  /* Refined stat tile — tighter label/value relationship, hover lift */
+  .stat-tile {
+    transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+  }
+  .stat-tile:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+    box-shadow: 0 1px 2px rgba(34, 16, 7, 0.05), 0 12px 28px -14px rgba(149, 39, 29, 0.28);
+  }
+
+  /* Semantic status pills — proper university-system discipline.
+     Red is reserved for primary actions + genuine alerts; data stays neutral. */
+  .status-success {
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--success);
+    border: 1px solid color-mix(in srgb, var(--success) 28%, transparent);
+  }
+  .status-warning {
+    background: color-mix(in srgb, var(--warning) 14%, transparent);
+    color: var(--warning);
+    border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  }
+  .status-danger {
+    background: color-mix(in srgb, var(--destructive) 12%, transparent);
+    color: var(--destructive);
+    border: 1px solid color-mix(in srgb, var(--destructive) 28%, transparent);
+  }
+  .status-info {
+    background: color-mix(in srgb, var(--info) 12%, transparent);
+    color: var(--info);
+    border: 1px solid color-mix(in srgb, var(--info) 28%, transparent);
+  }
+  .status-neutral {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    border: 1px solid var(--border);
+  }
+
+  /* Icon tile — single muted treatment for all icon boxes */
+  .icon-tile {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    color: var(--primary);
+  }
+  .icon-tile-success {
+    background: color-mix(in srgb, var(--success) 12%, transparent);
+    color: var(--success);
+  }
+  .icon-tile-warning {
+    background: color-mix(in srgb, var(--warning) 14%, transparent);
+    color: var(--warning);
+  }
+  .icon-tile-info {
+    background: color-mix(in srgb, var(--info) 12%, transparent);
+    color: var(--info);
   }
 
   /* Solid deep-red topbar with a slow moving gradient (per user request) */
