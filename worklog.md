@@ -463,3 +463,37 @@ Stage Summary:
 - All 5 data files updated in sync; database re-seeded; lint clean; app verified via Agent Browser
 - The recommendation engine, CHED compliance directory, and CHED algorithm explorer all auto-pick up the new programs via Object.keys() iteration
 - Temporary build breaker fully removed; app is now runnable and publishable
+
+---
+Task ID: 5
+Agent: main
+Task: Integrate React Bits CardNav component as the frontpage topbar
+
+Work Log:
+- Installed gsap@3.15.0 dependency (react-icons not available; used lucide-react's ArrowUpRight per component note "use your own icon import if react-icons is not available")
+- Created src/components/react-bits/card-nav.tsx — TypeScript port of the CardNav component with typed props (CardNavItem, CardNavLink, CardNavProps), extended with ctaLabel + onCtaClick props and link onClick support for SPA navigation
+- Created src/components/react-bits/card-nav.css — faithful port of the CardNav CSS; changed container position from absolute to fixed so the nav stays accessible while scrolling the landing page
+- Updated src/components/shared/landing-page.tsx:
+  * Removed the old sticky <header> navbar (logo + nav links + Sign In/Get Started buttons)
+  * Added <CardNav> with PathOptima-branded props: white base, brand-red (#95271D) hamburger + CTA button
+  * Defined 3 nav cards: "Explore" (Features/How It Works/Tracks anchors), "Account" (Sign In/Register/Demo — auth-aware: shows Dashboard/Sign Out when logged in), "Tracks" (STEM/ABM/HUMSS/TVL/GAS anchors)
+  * CTA button is auth-aware: "Get Started" → register when logged out, "Dashboard" → dashboard when logged in
+  * Adjusted hero top padding (pt-32 lg:pt-44) so content clears the fixed floating nav
+  * Updated stats "34" → "99" programs (consistency with prior 99-program update)
+- Cleaned 3 lint warnings (void offsetHeight reflow; removed unused eslint-disable directives)
+- bun run lint: 0 errors, 0 warnings
+- Agent Browser verification:
+  * Desktop: CardNav renders with hamburger (left), centered logo, Get Started CTA (right)
+  * Hamburger expands via GSAP animation → 3 cards (Explore/Account/Tracks) with all links visible
+  * "Create an account" link → navigates to register page (SPA navigation works)
+  * "Get Started" CTA → navigates to register page
+  * Mobile (375x812): CTA button hidden per CSS media query, hamburger expands cards in column layout
+  * Footer renders at bottom (sticky via min-h-screen flex flex-col + mt-auto)
+  * No console errors, no page errors, dev log clean
+
+Stage Summary:
+- CardNav (React Bits) integrated as the frontpage topbar, replacing the old sticky header
+- Component at src/components/react-bits/card-nav.tsx + card-nav.css; adapted to TS with SPA-navigation support
+- Branded to PathOptima (white nav, #95271D accents); auth-aware CTA + Account card
+- Responsive: fixed floating nav on desktop, CTA hidden + column cards on mobile
+- Lint clean; all interactions verified via Agent Browser

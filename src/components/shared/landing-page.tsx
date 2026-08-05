@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useRouterStore } from "@/lib/stores/router-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
+import CardNav, { type CardNavItem } from "@/components/react-bits/card-nav";
 
 export function LandingPage() {
   const navigate = useRouterStore((s) => s.navigate);
@@ -46,7 +47,7 @@ export function LandingPage() {
   ];
 
   const stats = [
-    { label: "CHED-Aligned Programs", value: "34" },
+    { label: "CHED-Aligned Programs", value: "99" },
     { label: "SHS Tracks Supported", value: "5" },
     { label: "5-Stage CHED Framework", value: "v1.0" },
     { label: "Cross-Validated Accuracy", value: "92%" },
@@ -60,50 +61,73 @@ export function LandingPage() {
     { code: "GAS", desc: "General Academic Strand" },
   ];
 
+  // CardNav items — three cards shown when the hamburger expands.
+  const navItems: CardNavItem[] = [
+    {
+      label: "Explore",
+      bgColor: "#1B1722",
+      textColor: "#fff",
+      links: [
+        { label: "Features", ariaLabel: "View features", href: "#features" },
+        { label: "How It Works", ariaLabel: "How it works", href: "#how" },
+        { label: "Tracks", ariaLabel: "Supported tracks", href: "#tracks" },
+      ],
+    },
+    {
+      label: "Account",
+      bgColor: "#95271D",
+      textColor: "#fff",
+      links: user
+        ? [
+            { label: "Dashboard", ariaLabel: "Go to dashboard", onClick: () => navigate(user.role === "ADMIN" ? "admin-dashboard" : "student-dashboard") },
+            { label: "Sign Out", ariaLabel: "Sign out", onClick: () => navigate("landing") },
+          ]
+        : [
+            { label: "Sign In", ariaLabel: "Sign in", onClick: () => navigate("login") },
+            { label: "Register", ariaLabel: "Create an account", onClick: () => navigate("register") },
+            { label: "Demo Login", ariaLabel: "Try the demo", onClick: () => navigate("login") },
+          ],
+    },
+    {
+      label: "Tracks",
+      bgColor: "#2F293A",
+      textColor: "#fff",
+      links: [
+        { label: "STEM", ariaLabel: "Science, Technology, Engineering, Mathematics", href: "#tracks" },
+        { label: "ABM", ariaLabel: "Accountancy, Business, and Management", href: "#tracks" },
+        { label: "HUMSS", ariaLabel: "Humanities and Social Sciences", href: "#tracks" },
+        { label: "TVL", ariaLabel: "Technical-Vocational-Livelihood", href: "#tracks" },
+        { label: "GAS", ariaLabel: "General Academic Strand", href: "#tracks" },
+      ],
+    },
+  ];
+
+  const ctaLabel = user ? "Dashboard" : "Get Started";
+  const onCtaClick = user
+    ? () => navigate(user.role === "ADMIN" ? "admin-dashboard" : "student-dashboard")
+    : () => navigate("register");
+
   return (
     <div className="min-h-screen flex flex-col">
-      {/* Navbar */}
-      <header className="sticky top-0 z-50 topbar-gradient border-b border-white/10 text-white">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <img
-              src="/logo.png"
-              alt="PathOptima logo"
-              width={36}
-              height={36}
-              className="h-9 w-9 rounded-lg object-contain ring-1 ring-white/25 bg-white/10 p-0.5"
-            />
-            <div>
-              <span className="font-bold text-lg text-white drop-shadow-sm">PathOptima</span>
-            </div>
-          </div>
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
-            <a href="#features" className="text-white/80 hover:text-white transition-colors">Features</a>
-            <a href="#how" className="text-white/80 hover:text-white transition-colors">How It Works</a>
-            <a href="#tracks" className="text-white/80 hover:text-white transition-colors">Tracks</a>
-          </nav>
-          <div className="flex items-center gap-2">
-            {user ? (
-              <Button onClick={() => navigate(user.role === "ADMIN" ? "admin-dashboard" : "student-dashboard")} className="bg-white text-[#95271D] hover:bg-white/90 font-semibold">
-                Go to Dashboard <ArrowRight className="w-4 h-4 ml-1" />
-              </Button>
-            ) : (
-              <>
-                <Button variant="ghost" className="text-white hover:bg-white/15 hover:text-white" onClick={() => navigate("login")}>Sign In</Button>
-                <Button onClick={() => navigate("register")} className="bg-white text-[#95271D] hover:bg-white/90 font-semibold">
-                  Get Started <ArrowRight className="w-4 h-4 ml-1" />
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      {/* Floating Card Nav (React Bits) */}
+      <CardNav
+        logo="/logo.png"
+        logoAlt="PathOptima logo"
+        items={navItems}
+        baseColor="#ffffff"
+        menuColor="#95271D"
+        buttonBgColor="#95271D"
+        buttonTextColor="#ffffff"
+        ctaLabel={ctaLabel}
+        onCtaClick={onCtaClick}
+        ease="power3.out"
+      />
 
       {/* Hero */}
       <section className="relative overflow-hidden flex-1">
         <div className="absolute inset-0 gradient-bg" />
 
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-20 lg:py-28">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10 pt-32 pb-20 lg:pt-44 lg:pb-28">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
