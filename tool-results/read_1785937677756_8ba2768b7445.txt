@@ -1,0 +1,989 @@
+     1→"use client";
+     2→
+     3→import { motion } from "framer-motion";
+     4→import {
+     5→  ArrowRight,
+     6→  GraduationCap,
+     7→  Compass,
+     8→  Building2,
+     9→  ClipboardCheck,
+    10→  FileText,
+    11→  LineChart,
+    12→  BookOpen,
+    13→  Mail,
+    14→} from "lucide-react";
+    15→import { Button } from "@/components/ui/button";
+    16→import {
+    17→  Accordion,
+    18→  AccordionItem,
+    19→  AccordionTrigger,
+    20→  AccordionContent,
+    21→} from "@/components/ui/accordion";
+    22→import { useRouterStore } from "@/lib/stores/router-store";
+    23→import { useAuthStore } from "@/lib/stores/auth-store";
+    24→import { SiteHeader } from "@/components/shared/site-header";
+    25→import {
+    26→  ScrollProgress,
+    27→  Reveal,
+    28→  StaggerGroup,
+    29→  StaggerItem,
+    30→  MaskReveal,
+    31→  LineDraw,
+    32→  Counter,
+    33→  HeroParallax,
+    34→} from "@/components/shared/scroll-anim";
+    35→
+    36→type FieldGroup = {
+    37→  field: string;
+    38→  programs: string[];
+    39→};
+    40→
+    41→/**
+    42→ * Complete catalog of 99 CHED-aligned degree programs, grouped by field.
+    43→ * Sourced from src/lib/ml/ched-data.ts (CHED_TRACK_ALIGNMENT).
+    44→ * Each program maps to one or more SHS tracks under the CHED framework.
+    45→ */
+    46→const FIELDS: FieldGroup[] = [
+    47→  {
+    48→    field: "Engineering",
+    49→    programs: [
+    50→      "BS Aeronautical Engineering",
+    51→      "BS Ceramic Engineering",
+    52→      "BS Chemical Engineering",
+    53→      "BS Civil Engineering",
+    54→      "BS Computer Engineering",
+    55→      "BS Electrical Engineering",
+    56→      "BS Electronics and Communications Engineering",
+    57→      "BS Geodetic Engineering",
+    58→      "BS Geological Engineering",
+    59→      "BS Industrial Engineering",
+    60→      "BS Marine Engineering",
+    61→      "BS Materials Engineering",
+    62→      "BS Mechanical Engineering",
+    63→      "BS Metallurgical Engineering",
+    64→      "BS Mining Engineering",
+    65→      "BS Petroleum Engineering",
+    66→      "BS Sanitary Engineering",
+    67→    ],
+    68→  },
+    69→  {
+    70→    field: "Architecture & Design",
+    71→    programs: [
+    72→      "BS Architecture",
+    73→      "BS Interior Design",
+    74→    ],
+    75→  },
+    76→  {
+    77→    field: "Computing & IT",
+    78→    programs: [
+    79→      "BS Computer Science",
+    80→      "BS Information Systems",
+    81→      "BS Information Technology",
+    82→    ],
+    83→  },
+    84→  {
+    85→    field: "Natural Sciences",
+    86→    programs: [
+    87→      "BS Applied Mathematics",
+    88→      "BS Applied Physics",
+    89→      "BS Biology",
+    90→      "BS Chemistry",
+    91→      "BS Environmental Science",
+    92→      "BS Forensic Science",
+    93→      "BS Geology",
+    94→      "BS Mathematics",
+    95→      "BS Molecular Biology",
+    96→      "BS Physics",
+    97→      "BS Statistics",
+    98→    ],
+    99→  },
+   100→  {
+   101→    field: "Health Sciences",
+   102→    programs: [
+   103→      "BS Medical Technology",
+   104→      "BS Midwifery",
+   105→      "BS Nursing",
+   106→      "BS Nutrition and Dietetics",
+   107→      "BS Occupational Therapy",
+   108→      "BS Pharmacy",
+   109→      "BS Physical Therapy",
+   110→      "BS Radiologic Technology",
+   111→      "BS Respiratory Therapy",
+   112→      "BS Speech-Language Pathology",
+   113→      "BS Sports Science",
+   114→    ],
+   115→  },
+   116→  {
+   117→    field: "Agriculture & Environment",
+   118→    programs: [
+   119→      "BS Agriculture",
+   120→      "BS Agribusiness",
+   121→      "BS Agroforestry",
+   122→      "BS Fisheries",
+   123→      "BS Food Technology",
+   124→      "BS Forestry",
+   125→    ],
+   126→  },
+   127→  {
+   128→    field: "Business & Management",
+   129→    programs: [
+   130→      "BS Accountancy",
+   131→      "BS Accounting Technology",
+   132→      "BS Business Administration",
+   133→      "BS Business Administration Major in Business Economics",
+   134→      "BS Business Administration Major in Financial Management",
+   135→      "BS Business Administration Major in Human Resource Development",
+   136→      "BS Business Administration Major in Marketing Management",
+   137→      "BS Business Administration Major in Operations Management",
+   138→      "BS Customs Administration",
+   139→      "BS Economics",
+   140→      "BS Entrepreneurship",
+   141→      "BS Hotel and Restaurant Management",
+   142→      "BS Office Administration",
+   143→      "BS Real Estate Management",
+   144→      "BS Tourism Management",
+   145→    ],
+   146→  },
+   147→  {
+   148→    field: "Humanities & Social Sciences",
+   149→    programs: [
+   150→      "AB Anthropology",
+   151→      "AB Broadcasting",
+   152→      "AB Communication",
+   153→      "AB Economics",
+   154→      "AB English",
+   155→      "AB Filipino",
+   156→      "AB History",
+   157→      "AB Islamic Studies",
+   158→      "AB Journalism",
+   159→      "AB Linguistics",
+   160→      "AB Literature",
+   161→      "AB Mass Communication",
+   162→      "AB Philosophy",
+   163→      "AB Political Science",
+   164→      "AB Psychology",
+   165→      "AB Sociology",
+   166→      "BS Development Communication",
+   167→      "BS Psychology",
+   168→    ],
+   169→  },
+   170→  {
+   171→    field: "Fine Arts & Information",
+   172→    programs: [
+   173→      "Bachelor of Fine Arts Major in Industrial Design",
+   174→      "Bachelor of Fine Arts Major in Painting",
+   175→      "Bachelor of Fine Arts Major in Sculpture",
+   176→      "Bachelor of Fine Arts Major in Visual Communication",
+   177→      "Bachelor of Library and Information Science",
+   178→    ],
+   179→  },
+   180→  {
+   181→    field: "Education",
+   182→    programs: [
+   183→      "Bachelor in Elementary Education",
+   184→      "Bachelor in Secondary Education",
+   185→      "Bachelor of Physical Education",
+   186→    ],
+   187→  },
+   188→  {
+   189→    field: "Maritime",
+   190→    programs: [
+   191→      "BS Marine Transportation",
+   192→    ],
+   193→  },
+   194→  {
+   195→    field: "Public Service",
+   196→    programs: [
+   197→      "BS Community Development",
+   198→      "BS Criminology",
+   199→      "BS Foreign Service",
+   200→      "BS International Studies",
+   201→      "BS Public Safety",
+   202→      "BS Social Work",
+   203→      "Bachelor of Public Administration",
+   204→    ],
+   205→  },
+   206→];
+   207→
+   208→const TRACKS = [
+   209→  { code: "STEM", name: "Science, Technology, Engineering, and Mathematics" },
+   210→  { code: "ABM", name: "Accountancy, Business, and Management" },
+   211→  { code: "HUMSS", name: "Humanities and Social Sciences" },
+   212→  { code: "TVL", name: "Technical-Vocational-Livelihood" },
+   213→  { code: "GAS", name: "General Academic Strand" },
+   214→];
+   215→
+   216→const STATS = [
+   217→  { value: "99", label: "CHED-Aligned Programs" },
+   218→  { value: "5", label: "SHS Tracks Supported" },
+   219→  { value: "5-Stage", label: "CHED Framework" },
+   220→  { value: "92%", label: "Cross-Validated Accuracy" },
+   221→];
+   222→
+   223→const AUDIENCES = [
+   224→  {
+   225→    id: "students",
+   226→    icon: GraduationCap,
+   227→    title: "Students",
+   228→    description:
+   229→      "Senior high school students can complete an academic profile, upload transcripts, and receive track-aligned college program recommendations with confidence scores and clear reasoning.",
+   230→    cta: "Explore programs",
+   231→    href: "#programs",
+   232→  },
+   233→  {
+   234→    id: "counselors",
+   235→    icon: Compass,
+   236→    title: "Guidance Counselors",
+   237→    description:
+   238→      "Counselors gain a structured recommendation workspace, CHED-compliance references, and decision-path explanations to support one-on-one advising sessions with students.",
+   239→    cta: "Read the methodology",
+   240→    href: "#process",
+   241→  },
+   242→  {
+   243→    id: "parents",
+   244→    icon: Building2,
+   245→    title: "School Administrators",
+   246→    description:
+   247→      "Administrators and parents overseeing a student's journey access aggregate analytics on program demand, track distributions, and recommendation accuracy across the institution.",
+   248→    cta: "View portal access",
+   249→    href: "#about",
+   250→  },
+   251→];
+   252→
+   253→const PROCESS_STEPS = [
+   254→  {
+   255→    n: "01",
+   256→    title: "Register & Build Profile",
+   257→    desc: "Create an account and enter your SHS track, school, and graduation year to establish an academic baseline.",
+   258→  },
+   259→  {
+   260→    n: "02",
+   261→    title: "Record Grades or Upload Transcript",
+   262→    desc: "Enter subject grades and GWA manually, or upload a PDF or image transcript for automatic extraction.",
+   263→  },
+   264→  {
+   265→    n: "03",
+   266→    title: "Receive Track-Aligned Recommendation",
+   267→    desc: "PathOptima matches your record against 99 CHED-aligned programs and returns ranked recommendations with confidence and reasoning.",
+   268→  },
+   269→  {
+   270→    n: "04",
+   271→    title: "Review Career Paths & Export Report",
+   272→    desc: "Inspect suggested programs, decision paths, and career outcomes, then download a printable recommendation report.",
+   273→  },
+   274→];
+   275→
+   276→/**
+   277→ * Expandable field card built on the shadcn Accordion (Radix primitive).
+   278→ *
+   279→ * Why shadcn Accordion over a hand-rolled toggle:
+   280→ *  - Full keyboard navigation (Tab to focus, Enter/Space to toggle, Arrow
+   281→ *    Up/Down to move between field cards, Home/End for first/last).
+   282→ *  - Correct ARIA wiring out of the box (aria-controls, aria-labelledby,
+   283→ *    role="region" on content, automatic aria-expanded on trigger).
+   284→ *  - Built-in height animation via tw-animate-css (accordion-down/up
+   285→ *    keyframes driven by --radix-accordion-content-height).
+   286→ *  - type="multiple" so several fields can stay open at once.
+   287→ *
+   288→ * Structure: the field name + count row IS the AccordionTrigger (whole
+   289→ * row clickable, chevron rotates on open). All programs live inside the
+   290→ * AccordionContent. This matches the pattern used by university course
+   291→ * catalogs (Cambridge, Yale) — collapsed shows the category summary,
+   292→ * expanded reveals the full program list.
+   293→ */
+   294→function FieldCard({
+   295→  field,
+   296→  programs,
+   297→  id,
+   298→}: {
+   299→  field: string;
+   300→  programs: string[];
+   301→  id: string;
+   302→}) {
+   303→  const count = programs.length;
+   304→  return (
+   305→    <AccordionItem
+   306→      value={id}
+   307→      className="field-card border-b-0"
+   308→    >
+   309→      <div className="border-t border-border pt-0">
+   310→        <AccordionTrigger className="field-card-trigger flex items-baseline justify-between gap-3 py-4 text-left hover:no-underline">
+   311→          <h3 className="font-display text-lg font-semibold text-foreground">
+   312→            {field}
+   313→          </h3>
+   314→          <span className="flex items-baseline gap-2">
+   315→            <span className="font-display text-sm font-semibold text-primary">
+   316→              {count}
+   317→            </span>
+   318→          </span>
+   319→        </AccordionTrigger>
+   320→        <AccordionContent className="pb-1 pt-0">
+   321→          <ul className="space-y-1.5">
+   322→            {programs.map((p) => (
+   323→              <li
+   324→                key={p}
+   325→                className="text-sm leading-relaxed text-muted-foreground"
+   326→              >
+   327→                {p}
+   328→              </li>
+   329→            ))}
+   330→          </ul>
+   331→        </AccordionContent>
+   332→      </div>
+   333→    </AccordionItem>
+   334→  );
+   335→}
+   336→
+   337→export function LandingPage() {
+   338→  const navigate = useRouterStore((s) => s.navigate);
+   339→  const user = useAuthStore((s) => s.user);
+   340→
+   341→  const goToDashboard = () => {
+   342→    navigate(user?.role === "ADMIN" ? "admin-dashboard" : "student-dashboard");
+   343→  };
+   344→
+   345→  const scrollTo = (href: string) => (e: React.MouseEvent) => {
+   346→    e.preventDefault();
+   347→    document
+   348→      .querySelector(href)
+   349→      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+   350→  };
+   351→
+   352→  return (
+   353→    <div id="top" className="flex min-h-screen flex-col">
+   354→      <ScrollProgress />
+   355→      <SiteHeader />
+   356→
+   357→      <main className="flex-1">
+   358→        {/* Hero banner */}
+   359→        <section className="university-hero relative overflow-hidden">
+   360→          {/* Decorative parallax wash — drifts slowly on scroll */}
+   361→          <motion.div
+   362→            aria-hidden="true"
+   363→            className="pointer-events-none absolute inset-0"
+   364→            initial={{ scale: 1.05, opacity: 0.85 }}
+   365→            animate={{ scale: 1, opacity: 1 }}
+   366→            transition={{ duration: 1.6, ease: [0.16, 1, 0.3, 1] }}
+   367→          />
+   368→          <HeroParallax className="relative">
+   369→            <div className="container mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+   370→              <div className="max-w-3xl">
+   371→                <motion.p
+   372→                  className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-[#FFE5BF]/90"
+   373→                  initial={{ opacity: 0, y: 12 }}
+   374→                  animate={{ opacity: 1, y: 0 }}
+   375→                  transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
+   376→                >
+   377→                  Office of Admissions &amp; Guidance
+   378→                </motion.p>
+   379→                <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight text-[#FFFAF3] sm:text-5xl lg:text-6xl">
+   380→                  <MaskReveal immediate delay={0.25}>Chart a deliberate path</MaskReveal>
+   381→                  <br className="hidden sm:block" />
+   382→                  <MaskReveal immediate delay={0.38}>to the right college program.</MaskReveal>
+   383→                </h1>
+   384→                <LineDraw className="hero-rule mt-6" immediate delay={0.6} duration={1.1} />
+   385→                <motion.p
+   386→                  className="mt-6 max-w-2xl text-base leading-relaxed text-[#FFFAF3]/88 sm:text-lg"
+   387→                  initial={{ opacity: 0, y: 18 }}
+   388→                  animate={{ opacity: 1, y: 0 }}
+   389→                  transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.75 }}
+   390→                >
+   391→                  PathOptima is an academic guidance portal that helps Filipino
+   392→                  senior high school students identify CHED-recognized college
+   393→                  programs aligned with their track, subjects, and strengths —
+   394→                  with clear reasoning behind every recommendation.
+   395→                </motion.p>
+   396→                <motion.div
+   397→                  className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center"
+   398→                  initial={{ opacity: 0, y: 18 }}
+   399→                  animate={{ opacity: 1, y: 0 }}
+   400→                  transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.9 }}
+   401→                >
+   402→                  {user ? (
+   403→                    <Button
+   404→                      size="lg"
+   405→                      onClick={goToDashboard}
+   406→                      className="h-12 bg-[#FFFAF3] px-7 text-sm font-semibold text-[#95271D] shadow-sm hover:bg-[#FFE5BF]"
+   407→                    >
+   408→                      Go to Dashboard
+   409→                    </Button>
+   410→                  ) : (
+   411→                    <Button
+   412→                      size="lg"
+   413→                      onClick={() => navigate("register")}
+   414→                      className="h-12 bg-[#FFFAF3] px-7 text-sm font-semibold text-[#95271D] shadow-sm hover:bg-[#FFE5BF]"
+   415→                    >
+   416→                      Start Your Application
+   417→                    </Button>
+   418→                  )}
+   419→                  <a
+   420→                    href="#programs"
+   421→                    onClick={scrollTo("#programs")}
+   422→                    className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#FFFAF3]/35 px-7 text-sm font-semibold text-[#FFFAF3] transition-colors hover:bg-[#FFFAF3]/10"
+   423→                  >
+   424→                    Explore Programs
+   425→                    <ArrowRight className="h-4 w-4" />
+   426→                  </a>
+   427→                </motion.div>
+   428→              </div>
+   429→            </div>
+   430→          </HeroParallax>
+   431→
+   432→          {/* Scroll-cue at the bottom of the hero */}
+   433→          <motion.div
+   434→            aria-hidden="true"
+   435→            className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center"
+   436→            initial={{ opacity: 0 }}
+   437→            animate={{ opacity: 1 }}
+   438→            transition={{ duration: 1, delay: 1.4 }}
+   439→          >
+   440→            <motion.div
+   441→              className="flex h-9 w-5 items-start justify-center rounded-full border border-[#FFFAF3]/40 p-1"
+   442→              animate={{ y: [0, 6, 0] }}
+   443→              transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+   444→            >
+   445→              <span className="h-2 w-1 rounded-full bg-[#FFE5BF]" />
+   446→            </motion.div>
+   447→          </motion.div>
+   448→        </section>
+   449→
+   450→        {/* Institutional stats strip */}
+   451→        <section aria-label="At a glance" className="border-b border-border bg-secondary/60">
+   452→          <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   453→            <StaggerGroup
+   454→              as="dl"
+   455→              stagger={0.14}
+   456→              className="grid grid-cols-2 divide-x divide-border lg:grid-cols-4"
+   457→            >
+   458→              {STATS.map((s) => (
+   459→                <StaggerItem
+   460→                  key={s.label}
+   461→                  as="div"
+   462→                  className="px-4 py-7 text-center sm:py-9"
+   463→                >
+   464→                  <dd className="stat-value text-3xl sm:text-4xl lg:text-5xl">
+   465→                    <Counter value={s.value} />
+   466→                  </dd>
+   467→                  <dt className="mt-2 text-xs font-medium uppercase tracking-[0.1em] text-muted-foreground sm:text-sm">
+   468→                    {s.label}
+   469→                  </dt>
+   470→                </StaggerItem>
+   471→              ))}
+   472→            </StaggerGroup>
+   473→          </div>
+   474→        </section>
+   475→
+   476→        {/* Information for — audience segmentation */}
+   477→        <section aria-label="Information for" className="py-16 lg:py-24">
+   478→          <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   479→            <Reveal className="max-w-2xl">
+   480→              <p className="eyebrow-strong mb-2">Information for</p>
+   481→              <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+   482→                Resources for every member of the academic community.
+   483→              </h2>
+   484→              <p className="mt-3 text-muted-foreground">
+   485→                PathOptima serves three audiences with tailored tools, portals,
+   486→                and references.
+   487→              </p>
+   488→            </Reveal>
+   489→
+   490→            <StaggerGroup
+   491→              stagger={0.14}
+   492→              delay={0.1}
+   493→              className="mt-10 grid gap-5 md:grid-cols-3"
+   494→            >
+   495→              {AUDIENCES.map((a) => (
+   496→                <StaggerItem key={a.id} as="div">
+   497→                  <a
+   498→                    id={a.id}
+   499→                    className="group flex h-full scroll-mt-32 flex-col rounded-lg border border-border bg-card p-7 transition-shadow hover:card-shadow"
+   500→                    href={a.href}
+   501→                    onClick={scrollTo(a.href)}
+   502→                  >
+   503→                    <span className="icon-tile mb-5 h-11 w-11">
+   504→                      <a.icon className="h-5 w-5" />
+   505→                    </span>
+   506→                    <h3 className="font-display text-xl font-semibold text-foreground">
+   507→                      {a.title}
+   508→                    </h3>
+   509→                    <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">
+   510→                      {a.description}
+   511→                    </p>
+   512→                    <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors group-hover:text-primary/80">
+   513→                      {a.cta}
+   514→                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+   515→                    </span>
+   516→                  </a>
+   517→                </StaggerItem>
+   518→              ))}
+   519→            </StaggerGroup>
+   520→          </div>
+   521→        </section>
+   522→
+   523→        {/* Academic Programs — catalog */}
+   524→        <section
+   525→          id="programs"
+   526→          aria-label="Academic Programs"
+   527→          className="scroll-mt-32 border-y border-border bg-background py-16 lg:py-24"
+   528→        >
+   529→          <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   530→            <Reveal className="max-w-2xl">
+   531→              <p className="eyebrow-strong mb-2">Academic Programs</p>
+   532→              <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+   533→                A catalog of 99 CHED-aligned degree programs.
+   534→              </h2>
+   535→              <p className="mt-3 text-muted-foreground">
+   536→                Programs are organized by field of study. Each entry maps to one
+   537→                or more Senior High School tracks under the CHED track-strand
+   538→                framework.
+   539→              </p>
+   540→            </Reveal>
+   541→
+   542→            <StaggerGroup
+   543→              stagger={0.07}
+   544→              delay={0.05}
+   545→              className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-3"
+   546→            >
+   547→              {FIELDS.map((f, i) => (
+   548→                <StaggerItem key={f.field} as="div">
+   549→                  <Accordion
+   550→                    type="multiple"
+   551→                    className="w-full"
+   552→                  >
+   553→                    <FieldCard
+   554→                      field={f.field}
+   555→                      programs={f.programs}
+   556→                      id={`field-${i}`}
+   557→                    />
+   558→                  </Accordion>
+   559→                </StaggerItem>
+   560→              ))}
+   561→            </StaggerGroup>
+   562→
+   563→            <Reveal
+   564→              delay={0.1}
+   565→              className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6"
+   566→            >
+   567→              <p className="text-sm text-muted-foreground">
+   568→                Full program directory, including CMO references and curriculum
+   569→                mappings, is available in the CHED Compliance portal.
+   570→              </p>
+   571→              <a
+   572→                href="#"
+   573→                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline hover:underline-offset-4"
+   574→              >
+   575→                View all 99 programs
+   576→                <ArrowRight className="h-4 w-4" />
+   577→              </a>
+   578→            </Reveal>
+   579→          </div>
+   580→        </section>
+   581→
+   582→        {/* SHS Tracks — academic table */}
+   583→        <section
+   584→          id="tracks"
+   585→          aria-label="Senior High School Tracks"
+   586→          className="scroll-mt-32 py-16 lg:py-24"
+   587→        >
+   588→          <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   589→            <div className="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+   590→              <Reveal y={32}>
+   591→                <p className="eyebrow-strong mb-2">Senior High School Tracks</p>
+   592→                <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+   593→                  Five DepEd academic tracks, fully supported.
+   594→                </h2>
+   595→                <p className="mt-3 text-muted-foreground">
+   596→                  PathOptima recognizes all five SHS academic tracks and strands
+   597→                  defined by the Department of Education. Recommendations honor
+   598→                  each track&apos;s alignment with CHED-recognized degree
+   599→                  programs.
+   600→                </p>
+   601→                <div className="mt-6 inline-flex items-center gap-2 rounded-md border border-border bg-secondary px-4 py-2 text-sm text-secondary-foreground">
+   602→                  <BookOpen className="h-4 w-4 text-primary" />
+   603→                  Aligned with DepEd SHS tracks and CHED CMOs
+   604→                </div>
+   605→              </Reveal>
+   606→
+   607→              <Reveal y={40} delay={0.15}>
+   608→                <div className="overflow-hidden rounded-lg border border-border bg-card">
+   609→                  <table className="w-full">
+   610→                    <thead className="bg-secondary/70">
+   611→                      <tr className="border-b border-border text-left">
+   612→                        <th
+   613→                          scope="col"
+   614→                          className="w-28 px-5 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+   615→                        >
+   616→                          Code
+   617→                        </th>
+   618→                        <th
+   619→                          scope="col"
+   620→                          className="px-5 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground"
+   621→                        >
+   622→                          Full track name
+   623→                        </th>
+   624→                      </tr>
+   625→                    </thead>
+   626→                    <tbody>
+   627→                      {TRACKS.map((t, i) => (
+   628→                        <motion.tr
+   629→                          key={t.code}
+   630→                          className="border-b border-border/70 last:border-b-0"
+   631→                          initial={{ opacity: 0, x: 24 }}
+   632→                          whileInView={{ opacity: 1, x: 0 }}
+   633→                          viewport={{ once: true, margin: "-10% 0px -10% 0px" }}
+   634→                          transition={{
+   635→                            duration: 0.7,
+   636→                            ease: [0.16, 1, 0.3, 1],
+   637→                            delay: 0.25 + i * 0.08,
+   638→                          }}
+   639→                        >
+   640→                          <td className="px-5 py-3.5 font-display text-sm font-semibold text-primary">
+   641→                            {t.code}
+   642→                          </td>
+   643→                          <td className="px-5 py-3.5 text-sm text-foreground">
+   644→                            {t.name}
+   645→                          </td>
+   646→                        </motion.tr>
+   647→                      ))}
+   648→                    </tbody>
+   649→                  </table>
+   650→                </div>
+   651→              </Reveal>
+   652→            </div>
+   653→          </div>
+   654→        </section>
+   655→
+   656→        {/* The Admission & Guidance Process — academic timeline */}
+   657→        <section
+   658→          id="process"
+   659→          aria-label="The Admission and Guidance Process"
+   660→          className="scroll-mt-32 border-y border-border bg-background py-16 lg:py-24"
+   661→        >
+   662→          <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   663→            <Reveal className="max-w-2xl">
+   664→              <p className="eyebrow-strong mb-2">How It Works</p>
+   665→              <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+   666→                The admission &amp; guidance process.
+   667→              </h2>
+   668→              <p className="mt-3 text-muted-foreground">
+   669→                A four-step process from registration to a printable
+   670→                recommendation report.
+   671→              </p>
+   672→            </Reveal>
+   673→
+   674→            <ol className="relative mt-12 grid gap-8 md:grid-cols-4 md:gap-6">
+   675→              {/* Animated horizontal connector line that draws across */}
+   676→              <motion.span
+   677→                aria-hidden="true"
+   678→                className="absolute left-0 top-3 hidden h-px w-full origin-left bg-border md:block"
+   679→                initial={{ scaleX: 0 }}
+   680→                whileInView={{ scaleX: 1 }}
+   681→                viewport={{ once: true, margin: "-10% 0px -10% 0px" }}
+   682→                transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
+   683→              />
+   684→              {PROCESS_STEPS.map((s, i) => (
+   685→                <motion.li
+   686→                  key={s.n}
+   687→                  className="relative"
+   688→                  initial={{ opacity: 0, y: 28 }}
+   689→                  whileInView={{ opacity: 1, y: 0 }}
+   690→                  viewport={{ once: true, margin: "-10% 0px -10% 0px" }}
+   691→                  transition={{
+   692→                    duration: 0.8,
+   693→                    ease: [0.16, 1, 0.3, 1],
+   694→                    delay: 0.3 + i * 0.12,
+   695→                  }}
+   696→                >
+   697→                  <div className="flex items-center gap-3 md:block">
+   698→                    <motion.span
+   699→                      className="process-numeral inline-flex h-12 w-12 items-center justify-center rounded-md border border-border bg-card text-2xl"
+   700→                      initial={{ scale: 0.85 }}
+   701→                      whileInView={{ scale: 1 }}
+   702→                      viewport={{ once: true, margin: "-10% 0px -10% 0px" }}
+   703→                      transition={{
+   704→                        duration: 0.7,
+   705→                        ease: [0.16, 1, 0.3, 1],
+   706→                        delay: 0.4 + i * 0.12,
+   707→                      }}
+   708→                    >
+   709→                      {s.n}
+   710→                    </motion.span>
+   711→                    <motion.span
+   712→                      aria-hidden="true"
+   713→                      className="hidden h-px w-8 origin-left bg-primary md:mt-4 md:block"
+   714→                      initial={{ scaleX: 0 }}
+   715→                      whileInView={{ scaleX: 1 }}
+   716→                      viewport={{ once: true, margin: "-10% 0px -10% 0px" }}
+   717→                      transition={{
+   718→                        duration: 0.6,
+   719→                        ease: [0.16, 1, 0.3, 1],
+   720→                        delay: 0.55 + i * 0.12,
+   721→                      }}
+   722→                    />
+   723→                  </div>
+   724→                  <h3 className="mt-4 font-display text-lg font-semibold text-foreground">
+   725→                    {s.title}
+   726→                  </h3>
+   727→                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+   728→                    {s.desc}
+   729→                  </p>
+   730→                </motion.li>
+   731→              ))}
+   732→            </ol>
+   733→          </div>
+   734→        </section>
+   735→
+   736→        {/* About band — institutional description + inline CTA */}
+   737→        <section
+   738→          id="about"
+   739→          aria-label="About PathOptima"
+   740→          className="scroll-mt-32 py-16 lg:py-20"
+   741→        >
+   742→          <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+   743→            <div className="grid gap-10 lg:grid-cols-3">
+   744→              <Reveal y={32} className="lg:col-span-2">
+   745→                <p className="eyebrow-strong mb-2">About</p>
+   746→                <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+   747→                  A guidance system grounded in CHED&apos;s policy framework.
+   748→                </h2>
+   749→                <div className="mt-5 max-w-2xl space-y-4 text-base leading-relaxed text-muted-foreground">
+   750→                  <p>
+   751→                    PathOptima operationalizes the Commission on Higher
+   752→                    Education&apos;s Outcomes-Based Education, Philippine
+   753→                    Qualifications Framework, General Education, and SHS
+   754→                    track-strand mapping policies into an auditable five-stage
+   755→                    recommendation methodology.
+   756→                  </p>
+   757→                  <p>
+   758→                    The system blends machine-learning predictions (60% weight)
+   759→                    with a structured CHED-framework score (40% weight) and
+   760→                    applies a hard penalty when a student&apos;s SHS track is
+   761→                    ineligible for a given program under CHED&apos;s
+   762→                    track-strand rules.
+   763→                  </p>
+   764→                </div>
+   765→              </Reveal>
+   766→
+   767→              <Reveal y={40} delay={0.15} as="aside" className="rounded-lg border border-border bg-card p-7">
+   768→                <div className="flex items-center gap-2 text-primary">
+   769→                  <ClipboardCheck className="h-5 w-5" />
+   770→                  <h3 className="font-display text-base font-semibold text-foreground">
+   771→                    Visit the Guidance Portal
+   772→                  </h3>
+   773→                </div>
+   774→                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+   775→                  Sign in to complete your academic profile, generate
+   776→                  recommendations, and download a printable report for your
+   777→                  advising session.
+   778→                </p>
+   779→                <ul className="mt-5 space-y-2.5 text-sm text-foreground">
+   780→                  <li className="flex items-start gap-2">
+   781→                    <FileText className="mt-0.5 h-4 w-4 text-primary" />
+   782→                    <span>Transcript upload &amp; automatic GWA extraction</span>
+   783→                  </li>
+   784→                  <li className="flex items-start gap-2">
+   785→                    <LineChart className="mt-0.5 h-4 w-4 text-primary" />
+   786→                    <span>Confidence-scored program rankings</span>
+   787→                  </li>
+   788→                  <li className="flex items-start gap-2">
+   789→                    <ClipboardCheck className="mt-0.5 h-4 w-4 text-primary" />
+   790→                    <span>CHED compliance &amp; decision-path transparency</span>
+   791→                  </li>
+   792→                </ul>
+   793→                <div className="mt-6 flex flex-col gap-2">
+   794→                  {user ? (
+   795→                    <Button
+   796→                      onClick={goToDashboard}
+   797→                      className="gradient-primary h-10 w-full text-sm font-semibold text-white"
+   798→                    >
+   799→                      Go to Dashboard
+   800→                    </Button>
+   801→                  ) : (
+   802→                    <>
+   803→                      <Button
+   804→                        onClick={() => navigate("register")}
+   805→                        className="gradient-primary h-10 w-full text-sm font-semibold text-white"
+   806→                      >
+   807→                        Create an Account
+   808→                      </Button>
+   809→                      <Button
+   810→                        variant="outline"
+   811→                        onClick={() => navigate("login")}
+   812→                        className="h-10 w-full text-sm font-medium"
+   813→                      >
+   814→                        Sign In
+   815→                      </Button>
+   816→                    </>
+   817→                  )}
+   818→                </div>
+   819→              </Reveal>
+   820→            </div>
+   821→          </div>
+   822→        </section>
+   823→      </main>
+   824→
+   825→      {/* Footer — dense 4-column institutional */}
+   826→      <footer className="mt-auto border-t border-border bg-secondary/40">
+   827→        <div className="container mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
+   828→          <StaggerGroup stagger={0.1} className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+   829→            {/* Col 1 — institutional description */}
+   830→            <StaggerItem as="div">
+   831→              <div className="flex items-center gap-2.5">
+   832→                <img
+   833→                  src="/logo.png"
+   834→                  alt="PathOptima logo"
+   835→                  width={32}
+   836→                  height={32}
+   837→                  className="h-8 w-8 rounded-md object-contain"
+   838→                />
+   839→                <span className="font-display text-xl font-semibold text-foreground">
+   840→                  PathOptima
+   841→                </span>
+   842→              </div>
+   843→              <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
+   844→                An academic guidance portal that matches Filipino senior high
+   845→                school students with CHED-recognized college programs.
+   846→              </p>
+   847→              <p className="mt-4 text-xs leading-relaxed text-muted-foreground/85">
+   848→                Office of Admissions &amp; Guidance
+   849→                <br />
+   850→                Manila, Philippines
+   851→              </p>
+   852→              <a
+   853→                href="mailto:guidance@pathoptima.edu"
+   854→                className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline hover:underline-offset-4"
+   855→              >
+   856→                <Mail className="h-3.5 w-3.5" />
+   857→                guidance@pathoptima.edu
+   858→              </a>
+   859→            </StaggerItem>
+   860→
+   861→            {/* Col 2 — Academics */}
+   862→            <StaggerItem as="div">
+   863→              <nav aria-label="Academics">
+   864→                <h3 className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-foreground">
+   865→                  Academics
+   866→                </h3>
+   867→                <ul className="mt-4 space-y-2.5">
+   868→                  {[
+   869→                    { label: "Programs", href: "#programs" },
+   870→                    { label: "SHS Tracks", href: "#tracks" },
+   871→                    { label: "CHED Compliance", href: "#" },
+   872→                    { label: "Curriculum & Pedagogy", href: "#" },
+   873→                  ].map((l) => (
+   874→                    <li key={l.label}>
+   875→                      <a
+   876→                        href={l.href}
+   877→                        onClick={
+   878→                          l.href.startsWith("#") && l.href !== "#"
+   879→                            ? scrollTo(l.href)
+   880→                            : undefined
+   881→                        }
+   882→                        className="footer-link"
+   883→                      >
+   884→                        {l.label}
+   885→                      </a>
+   886→                    </li>
+   887→                  ))}
+   888→                </ul>
+   889→              </nav>
+   890→            </StaggerItem>
+   891→
+   892→            {/* Col 3 — Portals */}
+   893→            <StaggerItem as="div">
+   894→              <nav aria-label="Portals">
+   895→                <h3 className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-foreground">
+   896→                  Portals
+   897→                </h3>
+   898→                <ul className="mt-4 space-y-2.5">
+   899→                  <li>
+   900→                    <button
+   901→                      type="button"
+   902→                      onClick={() => navigate("login")}
+   903→                      className="footer-link text-left"
+   904→                    >
+   905→                      Student Portal
+   906→                    </button>
+   907→                  </li>
+   908→                  <li>
+   909→                    <button
+   910→                      type="button"
+   911→                      onClick={() => navigate("login")}
+   912→                      className="footer-link text-left"
+   913→                    >
+   914→                      Counselor Portal
+   915→                    </button>
+   916→                  </li>
+   917→                  <li>
+   918→                    <button
+   919→                      type="button"
+   920→                      onClick={() => navigate("login")}
+   921→                      className="footer-link text-left"
+   922→                    >
+   923→                      Administrator Portal
+   924→                    </button>
+   925→                  </li>
+   926→                  <li>
+   927→                    <button
+   928→                      type="button"
+   929→                      onClick={() => navigate("login")}
+   930→                      className="footer-link text-left"
+   931→                    >
+   932→                      Sign In
+   933→                    </button>
+   934→                  </li>
+   935→                </ul>
+   936→              </nav>
+   937→            </StaggerItem>
+   938→
+   939→            {/* Col 4 — About */}
+   940→            <StaggerItem as="div">
+   941→              <nav aria-label="About">
+   942→                <h3 className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-foreground">
+   943→                  About
+   944→                </h3>
+   945→                <ul className="mt-4 space-y-2.5">
+   946→                  {[
+   947→                    { label: "How It Works", href: "#process" },
+   948→                    { label: "Features", href: "#about" },
+   949→                    { label: "Methodology", href: "#about" },
+   950→                    { label: "Contact", href: "mailto:guidance@pathoptima.edu" },
+   951→                  ].map((l) => (
+   952→                    <li key={l.label}>
+   953→                      <a
+   954→                        href={l.href}
+   955→                        onClick={
+   956→                          l.href.startsWith("#")
+   957→                            ? scrollTo(l.href)
+   958→                            : undefined
+   959→                        }
+   960→                        className="footer-link"
+   961→                      >
+   962→                        {l.label}
+   963→                      </a>
+   964→                    </li>
+   965→                  ))}
+   966→                </ul>
+   967→              </nav>
+   968→            </StaggerItem>
+   969→          </StaggerGroup>
+   970→
+   971→          {/* Bottom bar */}
+   972→          <Reveal delay={0.2} className="mt-12 border-t border-border pt-6">
+   973→            <div className="flex flex-col gap-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+   974→              <p>
+   975→                &copy; {new Date().getFullYear()} PathOptima. Aligned with
+   976→                CHED-recognized programs and DepEd SHS tracks.
+   977→              </p>
+   978→              <p className="font-mono">
+   979→                Demo: student@pathoptima.edu / student123 &middot;
+   980→                admin@pathoptima.edu / admin123
+   981→              </p>
+   982→            </div>
+   983→          </Reveal>
+   984→        </div>
+   985→      </footer>
+   986→    </div>
+   987→  );
+   988→}
+   989→
