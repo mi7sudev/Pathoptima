@@ -497,3 +497,59 @@ Stage Summary:
 - Branded to PathOptima (white nav, #95271D accents); auth-aware CTA + Account card
 - Responsive: fixed floating nav on desktop, CTA hidden + column cards on mobile
 - Lint clean; all interactions verified via Agent Browser
+
+---
+Task ID: 6
+Agent: frontend-styling-expert
+Task: Redesign PathOptima frontpage from a SaaS landing page to a university / academic institution website.
+
+Work Log:
+Read prior worklog (Tasks 1-5) for design spec + context. The previous frontpage (Task 5) used a floating React Bits CardNav pill — the user explicitly said this read SaaS, not university, and asked for a proper full-width institutional topbar.
+
+Approach: frontend-only redesign. No backend/API/DB changes. New file + 1 rewrite + minimal CSS additions.
+
+NEW FILE — src/components/shared/site-header.tsx (~225 lines):
+- Institutional topbar with TWO tiers, full-width, `sticky top-0 z-50`:
+  1. Utility strip (h-8, ~32px): `topbar-gradient` deep-red background, white text. Left: "For Students" / "For Counselors" / "For Parents" anchor links. Right: `guidance@pathoptima.edu` mailto + auth-aware "Sign In"/"Sign Out" button. Hidden audience links on mobile (`hidden sm:flex`), mailto hidden on mobile.
+  2. Main header bar (h-16 lg:h-18, ~64-72px): cream/white `bg-background/95` with `backdrop-blur`, hairline `border-b`. Left: logo + serif `font-display` "PathOptima" wordmark (link to #top). Center: 4 primary nav links (Programs / How It Works / Tracks / About) using new `.header-nav-link` class (calm weight, underline-on-hover). Right: auth-aware solid deep-red button — "Apply" (logged out → register) or "Dashboard" (logged in → admin/student dashboard by role).
+  3. Mobile (`md:hidden`): hamburger button toggles a full-width dropdown panel (`#mobile-nav`) with all nav links + full-width Apply/Dashboard + Sign In/Sign Out buttons + utility links row. `aria-expanded`, `aria-controls`, `aria-label` on the hamburger.
+- Anchor clicks use `e.preventDefault()` + `scrollIntoView({behavior:"smooth"})` so anchor nav stays inside the SPA route.
+- Auth-awareness: uses `useAuthStore` for user + logout, `useRouterStore` for navigate. Sign Out clears auth and returns to "landing".
+
+REWRITE — src/components/shared/landing-page.tsx (~671 lines):
+- Removed `CardNav` import entirely. `<SiteHeader />` replaces it. The CardNav component file (src/components/react-bits/card-nav.tsx) is left in place per task instructions — just no longer rendered.
+- Hero: full-bleed `.university-hero` deep-red band (radial cream/gold accents over a diagonal deep-red linear gradient — institutional, NOT pastel). Left-aligned content (max-w-3xl): small "Office of Admissions & Guidance" eyebrow, serif H1 "Chart a deliberate path to the right college program.", `.hero-rule` (cream/gold 4rem hairline), supporting paragraph, 2 CTAs — solid cream "Start Your Application" button (→ register) and outlined "Explore Programs" link (→ #programs). When logged in, primary CTA becomes "Go to Dashboard". NO glassmorphism cards floating over it.
+- Stats strip: full-width `bg-secondary/60` band with 4 stats in a `grid-cols-2 lg:grid-cols-4` divided by hairlines. Uses `.stat-value` serif styling on numbers ("99", "5", "5-Stage", "92%") and uppercase tracking labels. Reads like a university fact bar.
+- "Information for" section: 3 bordered audience cards (`border border-border bg-card p-7`) — Students (#students), Guidance Counselors (#counselors), School Administrators (#parents). Each: muted `.icon-tile` (red icon on cream), serif title, description, "Learn more →" link with hover lift. NOT glass cards.
+- "Academic Programs" section (#programs): catalog grouped by FIELD with counts — Engineering (17), Computing & IT (3), Natural Sciences (11), Health Sciences (11), Agriculture & Environment (6), Business & Management (15), Humanities & Social Sciences (18), Education (3), Maritime (2), Public Service (5). 2-3 column layout with serif field headings + count on right + sample program list + "+ N more in this field" note. Closes with a "View all 99 programs →" link and a CHED Compliance portal note. NO icon-in-circle SaaS cards.
+- SHS Tracks section (#tracks): two-column layout. Left: serif heading + description + "Aligned with DepEd SHS tracks and CHED CMOs" badge. Right: a real `<table>` (academic list, not equal glass cards) with Code (serif red) + Full track name columns for STEM/ABM/HUMSS/TVL/GAS.
+- "The Admission & Guidance Process" section (#process): 4 numbered timeline steps in an `<ol>`. Serif `.process-numeral` numerals (01-04) in bordered cream tiles + a thin connecting rule across the top on desktop. Minimal, scholarly — NOT arrow-between-cards.
+- Removed the SaaS "Ready to discover your path?" glass CTA banner entirely. Replaced with a quieter "About PathOptima" section (#about): two-column — left: institutional description of the CHED-aligned 5-stage methodology + 60/40 ML/CHED blending. Right: aside card "Visit the Guidance Portal" with 3 feature bullets + auth-aware CTAs (Create an Account / Sign In, or Go to Dashboard when logged in).
+- Footer: dense 4-column institutional layout, `mt-auto` to stick to bottom. Col 1: logo + serif wordmark + 1-sentence institutional description + "Office of Admissions & Guidance · Manila, Philippines" + mailto link. Col 2 "Academics": Programs, SHS Tracks, CHED Compliance, Curriculum & Pedagogy. Col 3 "Portals": Student/Counselor/Administrator Portal + Sign In (all → login route). Col 4 "About": How It Works, Features, Methodology, Contact. Bottom bar: "© {year} PathOptima. Aligned with CHED-recognized programs and DepEd SHS tracks." + demo credentials (student@pathoptima.edu / student123 · admin@pathoptima.edu / admin123) in mono.
+- Semantic HTML: `<header>`, `<main>`, 7× `<section>` (each with `aria-label`), 5× `<nav>` (each with `aria-label`), `<aside>`, `<footer>`. All section targets have `scroll-mt-32` so anchor links clear the sticky header.
+- Typography: `.font-display` (Lora serif) on H1, all H2s, footer column heads, audience card titles, program counts, track codes, stat numerals, process numerals, wordmark. Body text stays default sans (Geist).
+- Color discipline: deep red `#95271D` reserved for primary actions, utility strip, hero banner, icon tiles, program counts, track codes, process numerals, and footer hover state. Cream/white backgrounds everywhere else. No indigo, no blue, no rainbow gradients, NO glassmorphism cards (`.glass`/`.glass-strong` not used).
+
+CSS — src/app/globals.css additions (`@layer utilities` block):
+- `.university-hero` — full-bleed deep-red diagonal banner with cream/gold radial accents (light + dark variants). Replaces the old pastel `.gradient-bg` hero background.
+- `.hero-rule` — 4rem × 2px cream/gold rule under hero headlines.
+- `.footer-link` — restrained muted-foreground footer link, hover lifts to primary with underline.
+- `.utility-link` — small white-on-red utility strip link, hover lifts to cream.
+- `.header-nav-link` — calm institutional weight, 2px transparent bottom border that fills with primary on hover.
+- `.process-numeral` — serif numerals for the academic timeline.
+All existing utilities (.font-display, .topbar-gradient, .stat-value, .stat-tile, .gradient-text, .gradient-primary, .card-shadow, .icon-tile, etc.) reused unchanged.
+
+VERIFICATION:
+- `bun run lint` → 0 errors, 0 warnings. (Fixed one initial lint error: removed a redundant `useEffect(() => setMobileOpen(false), [])` in site-header.tsx that triggered `react-hooks/set-state-in-effect`.)
+- `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/` → 200.
+- `tail -20 dev.log` → clean. Only normal prisma queries + "GET / 200" entries. No compile or runtime errors.
+- HTML content audit (rg on curl output): all expected institutional strings present — `<header>`, `<main>`, `<footer>`, "Office of Admissions", "Academic Programs", "Information for", "Admission & Guidance Process", "For Students", "For Counselors", "For Parents", "Apply", "Start Your Application", "CHED-Aligned", "PathOptima".
+- New CSS classes verified in rendered HTML: `university-hero`, `topbar-gradient`, `hero-rule`, `utility-link`, `header-nav-link`, `footer-link`, `process-numeral`, `stat-value`, `font-display` (9 distinct uses).
+- CardNav references: 0 in rendered HTML (confirmed via rg -c). CardNav component file left in place per task instructions.
+- ARIA audit: `aria-expanded="false"`, `aria-controls="mobile-nav"`, `aria-label="Open menu"` on hamburger; `aria-label` on all 5 `<nav>` elements and all 7 `<section>` elements.
+
+Stage Summary:
+- PathOptima frontpage now reads as a Philippine university admissions / academic guidance portal — full-width institutional topbar with utility strip + main header bar + mobile hamburger; deep-red serif hero banner with left-aligned headline and cream/gold rule; institutional stats strip; audience-segmented "Information for" section; CHED program catalog with field groupings + counts; SHS tracks as an academic table; 4-step academic process timeline; quiet inline "Visit the Guidance Portal" CTA (no SaaS glass CTA banner); dense 4-column institutional footer with sticky-bottom mt-auto.
+- CardNav (React Bits) is no longer imported or rendered on the landing page; the file remains in src/components/react-bits/ for any other consumer.
+- New file: src/components/shared/site-header.tsx. Modified: src/components/shared/landing-page.tsx (full rewrite), src/app/globals.css (+6 utility classes). No backend, API, DB, schema, or routing changes.
+- Auth-aware throughout (Apply → register / Dashboard → role-routed dashboard; Sign In → login / Sign Out → logout+landing). Mobile-first responsive (utility strip audience links hide on mobile, primary nav collapses to hamburger dropdown, footer columns stack, hero text scales down). All lint clean; HTTP 200 verified.
