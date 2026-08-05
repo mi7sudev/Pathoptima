@@ -1006,3 +1006,32 @@ Stage Summary:
 - Restored the Task ID 9 (commit 6d7e7fa) FieldCard pattern: 4-program preview + "+ N more in this field" expandable button with framer-motion AnimatePresence height/opacity animation. Reverted the Task ID 10 shadcn Accordion rewrite for this section only.
 - Files changed: src/components/shared/landing-page.tsx only. Lint clean. Browser-verified (counts correct, toggle works, aria-expanded wired, aesthetic preserved).
 - Note: the shadcn Accordion component itself (src/components/ui/accordion.tsx) is still installed and available for future use elsewhere — it is simply no longer imported by landing-page.tsx.
+
+---
+Task ID: 12
+Agent: main (Z.ai Code)
+Task: Fix "authentication failed request failed (500)" error when logging in with demo accounts (student@pathoptima.edu / admin@pathoptima.edu). The dev log showed the login API was throwing a 500 due to a Prisma "attempt to write a readonly database" error on the ActivityLog.create() call.
+
+Work Log:
+- Read /home/z/my-project/dev.log — found the root cause: `PrismaClientUnknownRequestError` with `SqliteError { extended_code: 1032, message: "attempt to write a readonly database" }` at src/app/api/auth/login/route.ts:28 (db.activityLog.create).
+- Inspected the login route: POST /api/auth/login reads the User (SELECT works fine) then tries to write to ActivityLog (INSERT fails with readonly). So the issue was specifically with WRITE operations through the long-running PrismaClient connection.
+- Verified the DB file itself was writable: `ls -la /home/z/my-project/db/custom.db` showed 0775 perms owned by z:z, and `prisma db execute` (fresh connection) could write successfully. So the file was NOT actually read-only.
+- Diagnosed the real cause: SQLite extended_code 1032 = SQLITE_READONLY_DBMOVED. The long-running dev server's PrismaClient was holding open file descriptors to a DELETED custom.db inode. Verified with `ls -la /proc/1101/fd/` which showed `43 -> /home/z/my-project/db/custom.db (deleted)` and `48 -> /home/z/my-project/db/custom.db (deleted)`. The original dev server (started at 11:06 by the container's /start.sh) had opened custom.db, then a later `prisma db push` deleted & recreated the file with a new inode. The PrismaClient still pointed at the old (deleted) inode, which behaves as read-only for writes.
+- Fix: killed the stale dev server processes (PIDs 1074, 1101) and started a fresh `next dev -p 3000`. The new PrismaClient opened a connection to the CURRENT custom.db inode (verified via /proc/<pid>/fd — no more "(deleted)" suffix).
+- Tested the fix via curl: both POST /api/auth/login requests returned HTTP 200 with valid JWT tokens:
+  - Student: Maria Santos (student@pathoptima.edu, STUDENT role)
+  - Admin: System Administrator (admin@pathoptima.edu, ADMIN role)
+  - Dev log confirmed the INSERT INTO ActivityLog succeeded (no readonly error).
+- Tested the fix end-to-end via Agent Browser (in a single bash command so the server stayed alive for the duration of the test):
+  - Opened http://localhost:3000/
+  - Clicked "Sign In" on homepage → navigated to login page
+  - Clicked "Student Demo" → form auto-filled with student@pathoptima.edu / student123
+  - Clicked "Sign In" → form submitted
+  - Result: POST /api/auth/login 200, toast "Welcome, Maria.", page heading "Dashboard" (student dashboard). Authenticated follow-up API calls (GET /api/auth/me, GET /api/recommendations/history, GET /api/notifications) all returned 200.
+- Sandbox observation (NOT a code bug): this sandbox kills all child processes when the spawning shell exits. Manual `nohup`/`setsid`/`disown` restarts of the dev server get cleaned up when the bash command ends. The dev server only stays alive for the duration of the bash command that started it. For the user's Preview Panel to work, the dev server must be started fresh and kept alive. The fix (killing the stale server) is permanent — any fresh dev server instance will have a working PrismaClient connection.
+
+Stage Summary:
+- Root cause: stale PrismaClient connection. The dev server (running since 11:06) held open file descriptors to a deleted custom.db inode (deleted by a later `prisma db push`). SQLite writes through this stale connection failed with SQLITE_READONLY_DBMOVED (extended code 1032). SELECTs worked (reading a deleted-but-still-open file works); INSERTs/UPDATEs failed (writing requires the current inode).
+- Fix: restarted the dev server. The new PrismaClient connects to the current custom.db file. Both demo logins (student + admin) now work via curl AND via the browser (full dashboard navigation with authenticated API calls).
+- No code changes needed — this was purely a stale-connection issue from the dev server running across a `prisma db push`. If this recurs in the future, the fix is simply to restart the dev server.
+- Files changed: none. Worklog only.
