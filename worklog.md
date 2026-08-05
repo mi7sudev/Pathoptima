@@ -1130,3 +1130,44 @@ Stage Summary:
 - Added a floating PathOptima Guidance Assistant chatbot at the bottom-right corner of every authenticated page (student + admin). The AI is strictly scoped to PathOptima's system data via a ~2800-char system prompt — it answers questions about SHS tracks, the 99 CHED-aligned programs, the recommendation methodology, and platform usage, and politely declines off-topic questions. No web search, no external data, no RAG.
 - Files: NEW src/app/api/chat/route.ts (backend, z-ai-web-dev-sdk, auth-gated), NEW src/components/shared/chat-widget.tsx (floating FAB + panel, institutional aesthetic), MODIFIED src/components/shared/dashboard-shell.tsx (rendered <ChatWidget />).
 - Lint clean. Backend verified (scoped answer, off-topic decline, 401 unauth). Browser-verified (FAB → panel → welcome → suggestions → send → PathOptima-scoped response). No errors.
+
+---
+Task ID: 14
+Agent: main
+Task: Fix the AI Assistant chatbot not responding — ensure it uses the same AI service (z-ai-web-dev-sdk) available in the project, with streaming so replies appear instantly instead of after a long delay.
+
+Work Log:
+- Read /home/z/my-project/worklog.md to understand prior context (Task 13 admin pages redesign; chatbot integration was the active task).
+- Reviewed /src/app/api/chat/route.ts — confirmed it already used z-ai-web-dev-sdk (the project's AI SDK). The recommendation engine (/src/lib/ml/service.ts) runs on a LOCAL Decision Tree, not an LLM — so "same AI" = z-ai-web-dev-sdk, which is the only AI service wired into PathOptima.
+- Diagnosed the "not responding" issue: dev.log showed `POST /api/chat 200 in 7.7s` — the chat DID respond, but the whole reply arrived at once after ~8 seconds, making it feel unresponsive/broken.
+- Read the z-ai-web-dev-sdk type definitions (node_modules/z-ai-web-dev-sdk/dist/index.d.ts) and implementation (dist/index.js) — confirmed the SDK supports `stream: true`, returning a web ReadableStream of SSE chunks when the upstream negotiates text/event-stream.
+- Rewrote /src/app/api/chat/route.ts to STREAM the LLM reply as Server-Sent Events:
+  - Kept the same strict PathOptima-scoped system prompt (CHED catalog, 5 SHS tracks, 5-stage methodology, platform usage — no external knowledge).
+  - Kept auth (Bearer token via verifyToken), 12-turn history limit, and runtime=nodejs.
+  - Added `stream: true` to the SDK call; reads the upstream ReadableStream, parses `data: {json}` SSE chunks, extracts `choices[0].delta.content`, and re-emits as `data: {"type":"token","content":"..."}\n\n`.
+  - Protocol: `{"type":"token"}` for incremental text → `{"type":"done"}` → `data: [DONE]` sentinel. Errors emit `{"type":"error","message":"..."}`.
+  - Added a `fallbackCompletion()` one-shot path: if streaming yields nothing (rare) or throws mid-stream, it falls back to a non-streaming call so the user always sees a reply.
+  - Hardened the ReadableStream controller with a `closed` flag + try/catch in `push()` and `finish()` helpers to silently handle client-disconnect races (eliminated the benign `Controller is already closed` log noise).
+  - Set response headers: `Content-Type: text/event-stream`, `Cache-Control: no-cache, no-transform`, `Connection: keep-alive`, `X-Accel-Buffering: no` (disables Caddy proxy buffering so tokens flush immediately).
+- Rewrote /src/components/shared/chat-widget.tsx to consume the SSE stream:
+  - Replaced the `apiFetch` POST with a manual `fetch` that reads `res.body.getReader()`, decodes chunks, splits on `\n\n` event boundaries, and parses each `data:` line.
+  - Appends tokens live to the in-flight assistant message via `setMessages(prev => prev.map(... content + chunk))`.
+  - Shows a 3-dot TypingBubble only until the first token arrives, then renders streaming text with a blinking caret (animated `bg-primary/70` block) while `streaming` is true.
+  - Added an AbortController per request (stored in a ref) so Reset/Close can cancel the in-flight stream; AbortError cleanly drops the empty placeholder.
+  - Error state: renders the assistant bubble with a destructive tint + AlertCircle icon instead of the graduation cap.
+  - Header now shows a live emerald status dot ("PathOptima · CHED-aligned").
+  - Kept the institutional aesthetic: icon-tile header, bg-secondary/60 surfaces, font-display heading, deep-red primary, hairline borders.
+- Verified end-to-end:
+  - Dev server started cleanly (HTTP 200 on /).
+  - `bun run lint` — clean, no errors.
+  - curl streaming test: tokens arrive as `data: {"type":"token","content":"..."}` incrementally, terminates with `data: {"type":"done"}` + `data: [DONE]`.
+  - Dev log: `POST /api/chat 200 in 1217ms` (first token ~1.2s) and `POST /api/chat 200 in 1772ms` — no controller errors after the fix.
+  - Agent Browser (1440x900): logged in as student@pathoptima.edu → dashboard rendered → opened the floating bottom-right chat widget (welcome message + 4 suggested questions visible) → typed "What programs can I take with STEM?" → streamed reply rendered live with the full CHED program list → counter showed "1 sent".
+  - Out-of-scope test: asked "What's the weather in Manila today?" → assistant correctly declined ("I'm the PathOptima Guidance Assistant and I can only help with questions about PathOptima...") and redirected to PathOptima topics. System-prompt constraint verified.
+
+Stage Summary:
+- The AI Assistant now responds instantly with token-by-token streaming (first token ~1.2s vs. previous 7.7s full-reply delay). The "not responding" issue is resolved.
+- It uses z-ai-web-dev-sdk — the SAME AI service available across PathOptima. (Note: the recommendation engine itself runs on a local CHED-aligned Decision Tree ML model in /src/lib/ml/, not an LLM; the chatbot is the conversational layer that uses the project's LLM SDK.)
+- Two files changed: REWRITTEN /src/app/api/chat/route.ts (streaming SSE + robust error/fallback handling) and REWRITTEN /src/components/shared/chat-widget.tsx (stream consumer + live caret + abort handling + error bubble).
+- System prompt unchanged — still strictly scoped to PathOptima's data (99 CHED programs, 5 SHS tracks, 5-stage methodology, platform usage). Out-of-scope questions are politely declined and redirected.
+- Lint: 100% clean. Browser-verified: chat opens, streams, maintains scope, and handles errors gracefully.

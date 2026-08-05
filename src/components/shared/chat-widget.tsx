@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   MessageCircle,
@@ -9,18 +9,22 @@ import {
   Sparkles,
   RefreshCw,
   GraduationCap,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuthStore, apiFetch } from "@/lib/stores/auth-store";
+import { useAuthStore } from "@/lib/stores/auth-store";
 import { cn } from "@/lib/utils";
 
 type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** True while an assistant message is still receiving streamed tokens. */
+  streaming?: boolean;
+  /** True if this message represents an error state. */
+  error?: boolean;
 };
 
 /** Suggested prompts shown in the empty state — all PathOptima-scoped. */
@@ -47,8 +51,10 @@ export function ChatWidget() {
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  /** Abort controller for the in-flight stream (so Reset / close can cancel). */
+  const abortRef = useRef<AbortController | null>(null);
 
-  // Auto-scroll to bottom when new messages arrive or while typing
+  // Auto-scroll to bottom when new messages arrive or while streaming.
   useEffect(() => {
     const el = scrollRef.current;
     if (el) {
@@ -56,62 +62,205 @@ export function ChatWidget() {
     }
   }, [messages, busy, open]);
 
-  // Reset conversation when the widget is closed (fresh start next open)
+  // Cancel any in-flight stream when the widget unmounts.
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
   function handleClose() {
     setOpen(false);
   }
 
   function handleReset() {
+    abortRef.current?.abort();
+    abortRef.current = null;
     setMessages([WELCOME_MESSAGE]);
     setInput("");
+    setBusy(false);
   }
 
-  async function send(text?: string) {
-    const content = (text ?? input).trim();
-    if (!content || busy || !token) return;
+  /**
+   * Send a message and stream the assistant's reply token-by-token.
+   * Reads the SSE stream from /api/chat and appends tokens live.
+   */
+  const send = useCallback(
+    async (text?: string) => {
+      const content = (text ?? input).trim();
+      if (!content || busy || !token) return;
 
-    const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
-      role: "user",
-      content,
-    };
-    const next = [...messages, userMsg];
-    setMessages(next);
-    setInput("");
-    setBusy(true);
+      // Cancel any previous in-flight stream (defensive — should not happen).
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-    try {
-      const res = await apiFetch<{ reply: string }>("/api/chat", {
-        method: "POST",
-        body: JSON.stringify({
-          messages: next.map((m) => ({ role: m.role, content: m.content })),
-        }),
-      });
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          content: res.reply,
-        },
-      ]);
-    } catch (err: any) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `a-${Date.now()}`,
-          role: "assistant",
-          content:
-            err?.message?.includes("Authentication")
-              ? "Please sign in again to use the guidance assistant."
-              : "I'm having trouble responding right now. Please try again in a moment.",
-        },
-      ]);
-    } finally {
-      setBusy(false);
-      textareaRef.current?.focus();
-    }
-  }
+      const userMsg: ChatMessage = {
+        id: `u-${Date.now()}`,
+        role: "user",
+        content,
+      };
+      const assistantId = `a-${Date.now()}`;
+      const assistantPlaceholder: ChatMessage = {
+        id: assistantId,
+        role: "assistant",
+        content: "",
+        streaming: true,
+      };
+
+      // Snapshot the conversation we send to the server (welcome + history +
+      // the new user message). The welcome message is the system greeting,
+      // not a real assistant turn — drop it from the server payload.
+      const historyForServer = [...messages, userMsg]
+        .filter((m) => m.id !== "welcome")
+        .map((m) => ({ role: m.role, content: m.content }));
+
+      setMessages((prev) => [...prev, userMsg, assistantPlaceholder]);
+      setInput("");
+      setBusy(true);
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+            Accept: "text/event-stream",
+          },
+          body: JSON.stringify({ messages: historyForServer }),
+          signal: controller.signal,
+        });
+
+        if (!res.ok) {
+          let errMsg = `Request failed (${res.status})`;
+          try {
+            const errJson = await res.json();
+            if (errJson?.error) errMsg = errJson.error;
+          } catch {
+            /* ignore */
+          }
+          if (res.status === 401) {
+            errMsg = "Please sign in again to use the guidance assistant.";
+          }
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? { ...m, content: errMsg, streaming: false, error: true }
+                : m,
+            ),
+          );
+          return;
+        }
+
+        // The response is a text/event-stream. Read it incrementally.
+        const reader = res.body?.getReader();
+        if (!reader) {
+          throw new Error("Stream unavailable");
+        }
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let receivedAny = false;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          // SSE events are separated by a blank line (`\n\n`).
+          const events = buffer.split("\n\n");
+          buffer = events.pop() || "";
+
+          for (const evt of events) {
+            const lines = evt.split("\n");
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed.startsWith("data:")) continue;
+              const payload = trimmed.slice(5).trim();
+              if (payload === "[DONE]") continue;
+              try {
+                const json = JSON.parse(payload);
+                if (json.type === "token" && typeof json.content === "string") {
+                  receivedAny = true;
+                  const chunk = json.content;
+                  setMessages((prev) =>
+                    prev.map((m) =>
+                      m.id === assistantId
+                        ? { ...m, content: m.content + chunk }
+                        : m,
+                    ),
+                  );
+                } else if (json.type === "error") {
+                  setMessages((prev) =>
+                    prev.map((m) =>
+                      m.id === assistantId
+                        ? {
+                            ...m,
+                            content:
+                              json.message ||
+                              "I'm having trouble responding right now. Please try again in a moment.",
+                            streaming: false,
+                            error: true,
+                          }
+                        : m,
+                    ),
+                  );
+                } else if (json.type === "done") {
+                  // Stream complete — handled after loop.
+                }
+              } catch {
+                /* ignore malformed chunk */
+              }
+            }
+          }
+        }
+
+        // Finalize: mark the assistant message as no longer streaming.
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? {
+                  ...m,
+                  streaming: false,
+                  content:
+                    m.content.trim().length > 0
+                      ? m.content
+                      : "I'm sorry, I couldn't generate a response. Please try rephrasing your question.",
+                  error: !receivedAny ? true : m.error,
+                }
+              : m,
+          ),
+        );
+      } catch (err: any) {
+        if (err?.name === "AbortError") {
+          // User cancelled (Reset / close). Drop the empty placeholder.
+          setMessages((prev) =>
+            prev.filter((m) => m.id !== assistantId),
+          );
+          return;
+        }
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId
+              ? {
+                  ...m,
+                  content:
+                    "I'm having trouble responding right now. Please try again in a moment.",
+                  streaming: false,
+                  error: true,
+                }
+              : m,
+          ),
+        );
+      } finally {
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+        setBusy(false);
+        textareaRef.current?.focus();
+      }
+    },
+    [input, busy, token, messages],
+  );
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -121,6 +270,9 @@ export function ChatWidget() {
   }
 
   const initials = user?.fullname?.charAt(0)?.toUpperCase() || "U";
+  const streamingAssistant = messages.find(
+    (m) => m.role === "assistant" && m.streaming,
+  );
 
   return (
     <div className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6 print:hidden">
@@ -146,7 +298,8 @@ export function ChatWidget() {
                   <div className="font-display text-sm font-semibold text-foreground leading-tight truncate">
                     Guidance Assistant
                   </div>
-                  <div className="text-[0.625rem] text-muted-foreground tracking-wide truncate">
+                  <div className="text-[0.625rem] text-muted-foreground tracking-wide truncate flex items-center gap-1">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     PathOptima · CHED-aligned
                   </div>
                 </div>
@@ -189,10 +342,11 @@ export function ChatWidget() {
                   key={m.id}
                   message={m}
                   initials={initials}
-                  busy={false}
                 />
               ))}
-              {busy && <TypingBubble />}
+              {/* Typing indicator only shows before the first token arrives. */}
+              {streamingAssistant &&
+                streamingAssistant.content.length === 0 && <TypingBubble />}
 
               {/* Suggested prompts — only show before the first user message */}
               {messages.length === 1 && !busy && (
@@ -281,7 +435,6 @@ function MessageBubble({
 }: {
   message: ChatMessage;
   initials: string;
-  busy: boolean;
 }) {
   const isUser = message.role === "user";
   return (
@@ -292,10 +445,18 @@ function MessageBubble({
             "rounded-md text-[0.625rem] font-medium",
             isUser
               ? "bg-secondary text-secondary-foreground"
+              : message.error
+              ? "bg-destructive/15 text-destructive"
               : "bg-primary text-primary-foreground"
           )}
         >
-          {isUser ? initials : <GraduationCap className="h-3.5 w-3.5" />}
+          {isUser ? (
+            initials
+          ) : message.error ? (
+            <AlertCircle className="h-3.5 w-3.5" />
+          ) : (
+            <GraduationCap className="h-3.5 w-3.5" />
+          )}
         </AvatarFallback>
       </Avatar>
       <div
@@ -303,10 +464,20 @@ function MessageBubble({
           "flex-1 min-w-0 rounded-lg px-3 py-2 text-sm leading-relaxed",
           isUser
             ? "bg-primary text-primary-foreground ml-auto max-w-[85%]"
+            : message.error
+            ? "bg-destructive/10 text-destructive max-w-[85%] border border-destructive/20"
             : "bg-secondary/60 text-foreground max-w-[85%]"
         )}
       >
-        <p className="whitespace-pre-wrap break-words">{message.content}</p>
+        <p className="whitespace-pre-wrap break-words">
+          {message.content}
+          {!isUser && message.streaming && message.content.length > 0 && (
+            <span
+              className="inline-block w-1.5 h-3.5 ml-0.5 align-text-bottom bg-primary/70 animate-pulse"
+              aria-hidden="true"
+            />
+          )}
+        </p>
       </div>
     </div>
   );
