@@ -1,0 +1,352 @@
+   120→      break;
+   121→    case "TVL":
+   122→      math = rand(76, 90);
+   123→      science = rand(76, 88);
+   124→      english = rand(78, 90);
+   125→      filipino = rand(78, 90);
+   126→      ict = rand(86, 99);
+   127→      specialized = rand(85, 98);
+   128→      gwa = rand(80, 92);
+   129→      break;
+   130→    case "GAS":
+   131→    default:
+   132→      math = rand(78, 90);
+   133→      science = rand(78, 90);
+   134→      english = rand(80, 92);
+   135→      filipino = rand(80, 92);
+   136→      ict = rand(78, 90);
+   137→      specialized = rand(80, 92);
+   138→      gwa = rand(80, 91);
+   139→      break;
+   140→  }
+   141→
+   142→  // Determine program based on strongest signals
+   143→  let label: string;
+   144→  if (track === "STEM") {
+   145→    if (ict >= 90 && math >= 88) label = pick(["BS Computer Science", "BS Information Systems", "BS Information Technology", "BS Computer Engineering"]);
+   146→    else if (math >= 92 && science >= 92) label = pick(["BS Civil Engineering", "BS Mechanical Engineering", "BS Electrical Engineering", "BS Electronics Engineering", "BS Architecture"]);
+   147→    else if (science >= 88 && specialized >= 88) label = pick(["BS Nursing", "BS Medical Technology", "BS Pharmacy", "BS Biology"]);
+   148→    else if (math >= 86) label = pick(["BS Mathematics", "BS Physics", "BS Chemistry"]);
+   149→    else label = pick(["BS Information Technology", "BS Biology", "BS Computer Science"]);
+   150→  } else if (track === "ABM") {
+   151→    if (math >= 88 && specialized >= 90) label = pick(["BS Accountancy", "BS Finance", "BS Economics"]);
+   152→    else if (specialized >= 88) label = pick(["BS Business Administration", "BS Marketing Management"]);
+   153→    else label = pick(["BS Hospitality Management", "BS Tourism Management", "BS Business Administration"]);
+   154→  } else if (track === "HUMSS") {
+   155→    if (english >= 92 && specialized >= 90) label = pick(["AB Communication", "AB English", "Bachelor of Laws (pre-law)"]);
+   156→    else if (specialized >= 88) label = pick(["AB Psychology", "AB Political Science", "AB History"]);
+   157→    else label = pick(["Bachelor of Elementary Education", "Bachelor of Secondary Education", "BS Social Work", "AB Psychology"]);
+   158→  } else if (track === "TVL") {
+   159→    if (ict >= 92 && math >= 84) label = pick(["BS Computer Engineering", "BS Information Technology", "BS Information Systems", "BS Electronics Technology"]);
+   160→    else if (specialized >= 88) label = pick(["BS Industrial Technology", "BS Entertainment and Multimedia Computing"]);
+   161→    else label = pick(["BS Information Technology", "BS Industrial Technology", "BS Electronics Technology"]);
+   162→  } else {
+   163→    // GAS - general
+   164→    if (math >= 86 && english >= 86) label = pick(["BS Business Administration", "BS Information Systems", "AB Psychology"]);
+   165→    else if (english >= 88) label = pick(["AB Communication", "Bachelor of Secondary Education", "AB Psychology"]);
+   166→    else label = pick(["BS Hospitality Management", "BS Tourism Management", "BS Social Work"]);
+   167→  }
+   168→
+   169→  const features = [trackCode, gwa, english, math, science, filipino, ict, specialized];
+   170→  return { features, label };
+   171→}
+   172→
+   173→/** Generate a full dataset of N samples */
+   174→export function generateDataset(n = 600): {
+   175→  features: number[];
+   176→  label: string;
+   177→}[] {
+   178→  const data: { features: number[]; label: string }[] = [];
+   179→  // distribute roughly evenly across tracks
+   180→  const perTrack = Math.ceil(n / TRACKS.length);
+   181→  for (const track of TRACKS) {
+   182→    for (let i = 0; i < perTrack; i++) {
+   183→      data.push(generateStudent(track));
+   184→    }
+   185→  }
+   186→  return data;
+   187→}
+   188→
+   189→/** Build feature vector from user input */
+   190→export function buildFeatures(input: {
+   191→  track: string;
+   192→  gwa: number;
+   193→  english: number;
+   194→  math: number;
+   195→  science: number;
+   196→  filipino: number;
+   197→  ict: number;
+   198→  specializedSubjects: number;
+   199→}): number[] {
+   200→  return [
+   201→    TRACK_ENCODING[input.track] ?? 4,
+   202→    input.gwa,
+   203→    input.english,
+   204→    input.math,
+   205→    input.science,
+   206→    input.filipino,
+   207→    input.ict,
+   208→    input.specializedSubjects,
+   209→  ];
+   210→}
+   211→
+   212→/** Comprehensive program metadata for detailed recommendations */
+   213→export type ProgramInfo = {
+   214→  description: string;
+   215→  fullDescription: string;
+   216→  careers: string[];
+   217→  careerPath: { role: string; level: "Entry" | "Mid" | "Senior" | "Executive"; years: string; description: string }[];
+   218→  coreSkills: string[];
+   219→  skillsToDevelop: string[];
+   220→  duration: string;
+   221→  curriculum: string[];
+   222→  prerequisites: string[];
+   223→  industries: string[];
+   224→  salaryRange: { entry: string; mid: string; senior: string };
+   225→  outlook: string;
+   226→  demandLevel: "Very High" | "High" | "Moderate" | "Stable";
+   227→  furtherStudy: string[];
+   228→  certifications: string[];
+   229→  guidelines: string[];
+   230→  bestForTracks: string[];
+   231→};
+   232→
+   233→export const PROGRAM_INFO: Record<string, ProgramInfo> = {
+   234→  "BS Computer Science": {
+   235→    description: "Study of computation, algorithms, software engineering and computer systems.",
+   236→    fullDescription: "BS Computer Science is a 4-year program that covers the theoretical foundations of computing, algorithms, data structures, programming languages, artificial intelligence, database systems, and software engineering. Students learn to design, develop, and analyze computational systems and build robust software solutions for complex problems across industries.",
+   237→    careers: ["Software Engineer", "Data Scientist", "Systems Analyst", "AI Engineer", "Game Developer"],
+   238→    careerPath: [
+   239→      { role: "Junior Software Developer", level: "Entry", years: "0-2 years", description: "Write code, fix bugs, participate in code reviews, and learn production systems under senior guidance." },
+   240→      { role: "Software Engineer", level: "Mid", years: "2-5 years", description: "Design features, own modules, mentor juniors, and make architectural decisions for components." },
+   241→      { role: "Senior Software Engineer", level: "Senior", years: "5-8 years", description: "Lead technical projects, define architecture, conduct system design, and drive engineering best practices." },
+   242→      { role: "Staff Engineer / Tech Lead", level: "Executive", years: "8+ years", description: "Set technical direction across teams, influence product strategy, and mentor engineering organizations." },
+   243→    ],
+   244→    coreSkills: ["Programming (Python, Java, C++)", "Data Structures & Algorithms", "Database Management", "Problem Solving", "Version Control (Git)", "Object-Oriented Design"],
+   245→    skillsToDevelop: ["Cloud Computing (AWS/Azure)", "Machine Learning", "DevOps & CI/CD", "System Design", "Technical Communication", "Agile Methodologies"],
+   246→    duration: "4 Years (8 Semesters)",
+   247→    curriculum: ["Data Structures & Algorithms", "Operating Systems", "Database Management Systems", "Software Engineering", "Computer Networks", "Artificial Intelligence", "Web & Mobile Development", "Discrete Mathematics", "Theory of Computation", "Capstone Project"],
+   248→    prerequisites: ["Strong background in Mathematics", "Logical and analytical thinking", "Basic computer literacy", "Interest in problem-solving"],
+   249→    industries: ["Technology & Software", "Finance & Banking", "Healthcare IT", "E-Commerce", "Gaming", "Government", "Education", "Telecommunications"],
+   250→    salaryRange: { entry: "₱25,000 - ₱40,000/month", mid: "₱50,000 - ₱90,000/month", senior: "₱120,000 - ₱250,000+/month" },
+   251→    outlook: "Excellent. The Philippines is a top outsourcing destination and local tech startups are booming. AI, cloud, and cybersecurity are driving unprecedented demand.",
+   252→    demandLevel: "Very High",
+   253→    furtherStudy: ["MS Computer Science", "MS Data Science", "MS Artificial Intelligence", "MBA (for tech leadership)", "PhD in Computer Science"],
+   254→    certifications: ["AWS Certified Solutions Architect", "Google Cloud Professional", "Microsoft Azure Developer", "Oracle Java Certification", "Certified Ethical Hacker (CEH)"],
+   255→    guidelines: [
+   256→      "Build a strong portfolio on GitHub with personal projects, contributions to open source, and a capstone project.",
+   257→      "Master at least 2-3 programming languages (Python, JavaScript, and Java or C++ are highly recommended).",
+   258→      "Practice data structures and algorithms regularly on platforms like LeetCode, HackerRank, or Codeforces.",
+   259→      "Complete internships during your 3rd or 4th year at tech companies for real-world experience.",
+   260→      "Join hackathons, coding bootcamps, and developer communities to network and sharpen skills.",
+   261→      "Stay updated with emerging technologies like AI/ML, blockchain, and cloud-native development.",
+   262→    ],
+   263→    bestForTracks: ["STEM"],
+   264→  },
+   265→  "BS Information Systems": {
+   266→    description: "Bridges business and technology, focusing on IT solutions for organizations.",
+   267→    fullDescription: "BS Information Systems is a 4-year program that combines business management with information technology. Students learn to analyze business processes, design IT solutions, manage databases, and implement enterprise systems. The program prepares graduates to act as the vital bridge between technical teams and business stakeholders.",
+   268→    careers: ["Business Analyst", "IT Consultant", "Systems Analyst", "Project Manager", "Database Administrator"],
+   269→    careerPath: [
+   270→      { role: "Junior Business/Systems Analyst", level: "Entry", years: "0-2 years", description: "Gather requirements, document processes, assist in system testing, and support project coordination." },
+   271→      { role: "Systems Analyst / Business Analyst", level: "Mid", years: "2-5 years", description: "Lead requirements analysis, design IT solutions, manage stakeholder expectations, and oversee system implementations." },
+   272→      { role: "Senior Business Analyst / IT Project Manager", level: "Senior", years: "5-8 years", description: "Manage enterprise projects, mentor junior analysts, and align IT strategy with business objectives." },
+   273→      { role: "IT Director / Enterprise Architect", level: "Executive", years: "8+ years", description: "Define enterprise IT architecture, oversee digital transformation, and drive technology strategy at the organizational level." },
+   274→    ],
+   275→    coreSkills: ["Business Process Analysis", "Database Design (SQL)", "Project Management", "Enterprise Systems (ERP, CRM)", "Requirements Gathering", "Data Visualization"],
+   276→    skillsToDevelop: ["Agile/Scrum Methodologies", "Cloud Platforms (AWS/Azure)", "Business Intelligence Tools", "Process Automation", "Stakeholder Management", "IT Governance"],
+   277→    duration: "4 Years (8 Semesters)",
+   278→    curriculum: ["Management Information Systems", "Systems Analysis & Design", "Database Management", "Enterprise Architecture", "Project Management", "Business Intelligence", "IT Governance & Security", "Programming Fundamentals", "Operations Management", "Capstone Project"],
+   279→    prerequisites: ["Interest in both business and technology", "Analytical thinking", "Good communication skills", "Basic mathematics"],
+   280→    industries: ["Consulting Firms", "Banking & Finance", "Government", "Manufacturing", "Retail", "Healthcare", "Telecommunications"],
+   281→    salaryRange: { entry: "₱22,000 - ₱35,000/month", mid: "₱45,000 - ₱80,000/month", senior: "₱100,000 - ₱200,000+/month" },
+   282→    outlook: "Strong. Digital transformation across all industries is driving demand for professionals who can bridge business and IT.",
+   283→    demandLevel: "High",
+   284→    furtherStudy: ["MBA", "MS Information Systems", "MS Data Analytics", "Master in IT Management", "PMP Certification path"],
+   285→    certifications: ["PMP (Project Management Professional)", "CBAP (Certified Business Analysis Professional)", "ITIL Foundation", "Salesforce Administrator", "SAP Certified Associate"],
+   286→    guidelines: [
+   287→      "Develop strong communication skills to effectively bridge technical and business teams.",
+   288→      "Learn at least one BI tool (Power BI, Tableau) and SQL for data analysis.",
+   289→      "Pursue internships in consulting firms or IT departments of large corporations.",
+   290→      "Get familiar with enterprise systems like SAP, Oracle, or Salesforce through online courses.",
+   291→      "Join professional organizations like PMI Philippines to build your network.",
+   292→      "Consider pursuing PMP or CBAP certification after graduation to boost career prospects.",
+   293→    ],
+   294→    bestForTracks: ["STEM", "ABM", "GAS"],
+   295→  },
+   296→  "BS Information Technology": {
+   297→    description: "Practical application of computing technology in business and industry.",
+   298→    fullDescription: "BS Information Technology is a 4-year program focused on the practical application of computing technology to solve real-world business problems. Students learn networking, web development, system administration, cybersecurity, cloud computing, and IT support—preparing them for hands-on technology roles that keep organizations running.",
+   299→    careers: ["Network Administrator", "Web Developer", "IT Support Specialist", "Cloud Engineer", "DevOps Engineer"],
+   300→    careerPath: [
+   301→      { role: "IT Support / Junior Web Developer", level: "Entry", years: "0-2 years", description: "Provide technical support, maintain websites, configure systems, and assist with network administration." },
+   302→      { role: "Network Administrator / Full-Stack Developer", level: "Mid", years: "2-5 years", description: "Manage network infrastructure, develop web applications, automate processes, and handle system deployments." },
+   303→      { role: "Cloud Engineer / DevOps Engineer", level: "Senior", years: "5-8 years", description: "Architect cloud solutions, implement CI/CD pipelines, ensure system reliability, and lead infrastructure decisions." },
+   304→      { role: "Cloud Architect / IT Manager", level: "Executive", years: "8+ years", description: "Design enterprise cloud strategy, manage IT teams, and oversee all technology infrastructure." },
+   305→    ],
+   306→    coreSkills: ["Networking Fundamentals", "Web Development (HTML, CSS, JS)", "System Administration (Linux/Windows)", "Database Management", "Cybersecurity Basics", "Cloud Platforms"],
+   307→    skillsToDevelop: ["Containerization (Docker, Kubernetes)", "CI/CD Pipelines", "Infrastructure as Code", "Scripting (Python, Bash)", "Monitoring & Logging", "Security Best Practices"],
+   308→    duration: "4 Years (8 Semesters)",
+   309→    curriculum: ["Computer Networks", "Web Development", "System Administration", "Database Systems", "Cybersecurity", "Cloud Computing", "IT Project Management", "Network Security", "Operating Systems", "Capstone Project"],
+   310→    prerequisites: ["Interest in hands-on technology", "Problem-solving ability", "Basic computer literacy", "Patience for troubleshooting"],
+   311→    industries: ["IT Services & BPO", "Telecommunications", "Banking & Finance", "E-Commerce", "Healthcare", "Government", "Education"],
+   312→    salaryRange: { entry: "₱20,000 - ₱35,000/month", mid: "₱40,000 - ₱75,000/month", senior: "₱90,000 - ₱180,000+/month" },
+   313→    outlook: "Very strong. Cloud adoption, cybersecurity concerns, and digital transformation continue to drive demand for IT professionals.",
+   314→    demandLevel: "Very High",
+   315→    furtherStudy: ["MS Information Technology", "MS Cybersecurity", "MS Cloud Computing", "MBA (for IT management)"],
+   316→    certifications: ["AWS Certified Solutions Architect", "Cisco CCNA/CCNP", "Microsoft Certified: Azure Administrator", "CompTIA Security+", "Certified Information Systems Security Professional (CISSP)"],
+   317→    guidelines: [
+   318→      "Set up a home lab to practice networking, Linux administration, and cloud deployments.",
+   319→      "Build and deploy web projects to cloud platforms (AWS, GCP, Azure free tiers).",
+   320→      "Earn at least one industry certification (AWS, Cisco, or Microsoft) before graduating.",
+   321→      "Join IT communities and attend local tech meetups to stay current with industry trends.",
+   322→      "Seek internships at IT service providers or enterprise IT departments.",
+   323→      "Learn scripting (Python/Bash) early—automation skills are highly valued in modern IT roles.",
+   324→    ],
+   325→    bestForTracks: ["STEM", "TVL", "GAS"],
+   326→  },
+   327→  "BS Civil Engineering": {
+   328→    description: "Design, construction and maintenance of infrastructure and buildings.",
+   329→    fullDescription: "BS Civil Engineering is a 5-year program that prepares students to design, construct, supervise, and maintain infrastructure projects including roads, bridges, buildings, dams, and water systems. It is one of the oldest and broadest engineering disciplines, combining physics, mathematics, and materials science to build the physical world around us.",
+   330→    careers: ["Civil Engineer", "Structural Engineer", "Construction Manager", "Urban Planner", "Site Engineer"],
+   331→    careerPath: [
+   332→      { role: "Junior Engineer / Site Engineer", level: "Entry", years: "0-3 years", description: "Assist in project planning, conduct site inspections, prepare estimates, and work under licensed engineers." },
+   333→      { role: "Project Engineer / Structural Engineer", level: "Mid", years: "3-7 years", description: "Manage construction projects, design structural elements, coordinate contractors, and ensure compliance with codes." },
+   334→      { role: "Senior Project Manager / Lead Engineer", level: "Senior", years: "7-12 years", description: "Oversee large-scale projects, lead engineering teams, manage budgets, and liaise with government agencies." },
+   335→      { role: "Engineering Director / Construction Firm Owner", level: "Executive", years: "12+ years", description: "Run engineering firms, lead mega-projects, or hold executive positions in construction conglomerates." },
+   336→    ],
+   337→    coreSkills: ["Structural Analysis & Design", "Construction Management", "Surveying & Geomatics", "Hydraulics & Hydrology", "AutoCAD & Civil 3D", "Project Estimation"],
+   338→    skillsToDevelop: ["BIM (Building Information Modeling)", "Sustainable Design", "Risk Management", "Construction Law", "LEED Certification", "Advanced Project Management"],
+   339→    duration: "5 Years (10 Semesters)",
+   340→    curriculum: ["Engineering Mechanics", "Strength of Materials", "Structural Analysis", "Reinforced Concrete Design", "Steel Design", "Geotechnical Engineering", "Transportation Engineering", "Hydraulics", "Construction Methods", "Engineering Economics"],
+   341→    prerequisites: ["Excellent Mathematics and Physics", "Spatial reasoning", "Attention to detail", "Physical stamina for site work"],
+   342→    industries: ["Construction", "Government (DPWH, MMDA)", "Real Estate Development", "Infrastructure", "Mining", "Consulting Engineering", "Transportation"],
+   343→    salaryRange: { entry: "₱25,000 - ₱40,000/month", mid: "₱50,000 - ₱90,000/month", senior: "₱100,000 - ₱200,000+/month" },
+   344→    outlook: "Strong. Philippines' 'Build Better More' infrastructure program and private construction boom ensure sustained demand.",
+   345→    demandLevel: "High",
+   346→    furtherStudy: ["MS Civil Engineering", "MS Structural Engineering", "MS Construction Management", "MS Urban Planning", "PhD in Civil Engineering"],
+   347→    certifications: ["PRC Licensed Civil Engineer", "ASEAN Engineer", "Project Management Professional (PMP)", "LEED Accredited Professional", "OSHPD/ICC Special Inspector"],
+   348→    guidelines: [
+   349→      "Pass the PRC Civil Engineer Licensure Examination—this is mandatory to practice professionally.",
+   350→      "Master AutoCAD, Civil 3D, and at least one structural analysis software (ETABS, SAP2000).",
+   351→      "Seek OJT at reputable construction firms or government infrastructure agencies.",
+   352→      "Join the Philippine Institute of Civil Engineers (PICE) for networking and continuing education.",
+   353→      "Gain field experience early—site work is essential to understanding construction realities.",
+   354→      "Consider specializing (structural, geotechnical, transportation) through master's degree for higher positions.",
+   355→    ],
+   356→    bestForTracks: ["STEM"],
+   357→  },
+   358→  "BS Mechanical Engineering": {
+   359→    description: "Design and manufacturing of mechanical systems and machines.",
+   360→    fullDescription: "BS Mechanical Engineering is a 5-year program covering the design, analysis, manufacturing, and maintenance of mechanical systems. Students study thermodynamics, fluid mechanics, materials science, machine design, and robotics—preparing for diverse roles from automotive to energy to manufacturing.",
+   361→    careers: ["Mechanical Engineer", "Design Engineer", "Manufacturing Engineer", "Automotive Engineer", "HVAC Engineer"],
+   362→    careerPath: [
+   363→      { role: "Junior Mechanical Engineer", level: "Entry", years: "0-3 years", description: "Assist in product design, conduct testing, prepare technical drawings, and support manufacturing operations." },
+   364→      { role: "Design/Manufacturing Engineer", level: "Mid", years: "3-7 years", description: "Design mechanical components, optimize manufacturing processes, lead product development, and manage quality." },
+   365→      { role: "Senior Mechanical Engineer / Engineering Manager", level: "Senior", years: "7-12 years", description: "Lead engineering teams, oversee complex projects, drive innovation, and manage cross-functional initiatives." },
+   366→      { role: "Engineering Director / Chief Engineer", level: "Executive", years: "12+ years", description: "Set engineering strategy, manage large organizations, and drive technological innovation at the enterprise level." },
+   367→    ],
+   368→    coreSkills: ["Machine Design", "Thermodynamics", "Fluid Mechanics", "Materials Science", "CAD (SolidWorks, AutoCAD)", "Manufacturing Processes"],
+   369→    skillsToDevelop: ["Finite Element Analysis (FEA)", "Robotics & Automation", "3D Printing/Additive Manufacturing", "Lean Manufacturing", "Computational Fluid Dynamics (CFD)", "Project Management"],
+   370→    duration: "5 Years (10 Semesters)",
+   371→    curriculum: ["Engineering Mechanics", "Thermodynamics", "Fluid Mechanics", "Machine Design", "Materials Science & Engineering", "Heat Transfer", "Manufacturing Processes", "Refrigeration & Air Conditioning", "Instrumentation & Control", "Mechanical Engineering Design Project"],
+   372→    prerequisites: ["Excellent Mathematics and Physics", "Spatial reasoning", "Hands-on mechanical aptitude", "Problem-solving mindset"],
+   373→    industries: ["Manufacturing", "Automotive", "Energy & Power", "Aerospace", "HVAC", "Oil & Gas", "Robotics", "Consumer Products"],
+   374→    salaryRange: { entry: "₱25,000 - ₱40,000/month", mid: "₱50,000 - ₱90,000/month", senior: "₱100,000 - ₱200,000+/month" },
+   375→    outlook: "Steady. Manufacturing resurgence and growth in automotive, energy, and automation sectors sustain demand.",
+   376→    demandLevel: "High",
+   377→    furtherStudy: ["MS Mechanical Engineering", "MS Manufacturing Engineering", "MS Robotics", "MS Energy Engineering", "MBA"],
+   378→    certifications: ["PRC Licensed Mechanical Engineer", "Six Sigma Green/Black Belt", "SolidWorks Certification", "Certified Energy Manager (CEM)", "ASME Certifications"],
+   379→    guidelines: [
+   380→      "Pass the PRC Mechanical Engineer Licensure Examination to practice professionally.",
+   381→      "Master at least one 3D CAD software (SolidWorks, CATIA, or Autodesk Inventor).",
+   382→      "Join the Philippine Society of Mechanical Engineers (PSME) for professional development.",
+   383→      "Seek OJT at manufacturing plants, automotive companies, or HVAC firms.",
+   384→      "Learn Lean Manufacturing and Six Sigma methodologies—highly valued in industry.",
+   385→      "Consider specializing in emerging areas like robotics, renewable energy, or additive manufacturing.",
+   386→    ],
+   387→    bestForTracks: ["STEM"],
+   388→  },
+   389→  "BS Electrical Engineering": {
+   390→    description: "Study of electrical systems, power generation and electronics.",
+   391→    fullDescription: "BS Electrical Engineering is a 5-year program focused on the study and application of electricity, electronics, and electromagnetism. Students learn power generation and distribution, circuit design, control systems, and renewable energy—preparing for critical roles in powering modern society.",
+   392→    careers: ["Electrical Engineer", "Power Engineer", "Control Systems Engineer", "Renewable Energy Engineer"],
+   393→    careerPath: [
+   394→      { role: "Junior Electrical Engineer", level: "Entry", years: "0-3 years", description: "Assist in electrical system design, conduct testing, prepare specifications, and support installation projects." },
+   395→      { role: "Electrical Design/Power Engineer", level: "Mid", years: "3-7 years", description: "Design electrical systems, manage power distribution projects, ensure compliance, and supervise installations." },
+   396→      { role: "Senior Electrical Engineer / Project Manager", level: "Senior", years: "7-12 years", description: "Lead major electrical projects, manage engineering teams, and oversee complex power systems." },
+   397→      { role: "Engineering Director / Power Systems Consultant", level: "Executive", years: "12+ years", description: "Lead engineering organizations, consult on mega-projects, and shape energy infrastructure strategy." },
+   398→    ],
+   399→    coreSkills: ["Circuit Analysis & Design", "Power Systems", "Control Systems", "Electrical Machines", "Power Electronics", "Electrical Safety Codes"],
+   400→    skillsToDevelop: ["Renewable Energy Systems", "Smart Grid Technology", "PLC Programming", "Power System Simulation (ETAP)", "Energy Storage Systems", "Electric Vehicle Technology"],
+   401→    duration: "5 Years (10 Semesters)",
+   402→    curriculum: ["Electric Circuits", "Electromagnetics", "Electrical Machines", "Power Systems", "Control Systems", "Power Electronics", "Electrical Installation Design", "Renewable Energy", "Instrumentation", "Electrical Engineering Design Project"],
+   403→    prerequisites: ["Excellent Mathematics and Physics", "Strong analytical skills", "Safety consciousness", "Attention to detail"],
+   404→    industries: ["Power & Energy", "Utilities (MERALCO, NGCP)", "Construction", "Manufacturing", "Telecommunications", "Renewable Energy", "Oil & Gas"],
+   405→    salaryRange: { entry: "₱25,000 - ₱42,000/month", mid: "₱50,000 - ₱95,000/month", senior: "₱100,000 - ₱220,000+/month" },
+   406→    outlook: "Strong. Renewable energy transition, smart grids, and electric vehicle infrastructure are driving demand.",
+   407→    demandLevel: "High",
+   408→    furtherStudy: ["MS Electrical Engineering", "MS Power Systems", "MS Renewable Energy", "MS Control Systems", "PhD in Electrical Engineering"],
+   409→    certifications: ["PRC Licensed Electrical Engineer", "Registered Master Electrician", "PEEC Certification", "NEC Code Certification", "Renewable Energy Professional Certification"],
+   410→    guidelines: [
+   411→      "Pass the PRC Electrical Engineer Licensure Examination—mandatory for professional practice.",
+   412→      "Learn power system simulation software like ETAP or PSS/E.",
+   413→      "Join the Institute of Integrated Electrical Engineers (IIEE) of the Philippines.",
+   414→      "Seek OJT at power utilities (MERALCO, NGCP) or electrical contracting firms.",
+   415→      "Stay current with renewable energy trends—solar and wind are growth areas.",
+   416→      "Understand the Philippine Electrical Code (PEC) thoroughly for design and safety compliance.",
+   417→    ],
+   418→    bestForTracks: ["STEM"],
+   419→  },
+   420→  "BS Electronics Engineering": {
+   421→    description: "Design of electronic circuits, devices and communication systems.",
+   422→    fullDescription: "BS Electronics Engineering is a 5-year program covering electronic circuits, communications systems, digital signal processing, microcontrollers, and embedded systems. Graduates design the electronic devices and communication networks that power modern technology.",
+   423→    careers: ["Electronics Engineer", "Embedded Systems Engineer", "Telecommunications Engineer", "RF Engineer"],
+   424→    careerPath: [
+   425→      { role: "Junior Electronics Engineer", level: "Entry", years: "0-3 years", description: "Assist in circuit design, test prototypes, troubleshoot electronics, and support product development." },
+   426→      { role: "Embedded/Telecom Engineer", level: "Mid", years: "3-7 years", description: "Design embedded systems, develop telecom solutions, optimize RF systems, and lead hardware projects." },
+   427→      { role: "Senior Electronics Engineer / Tech Lead", level: "Senior", years: "7-12 years", description: "Lead complex hardware projects, architect embedded solutions, and manage engineering teams." },
+   428→      { role: "Engineering Director / Hardware Architect", level: "Executive", years: "12+ years", description: "Define hardware strategy, lead R&D organizations, and drive technological innovation." },
+   429→    ],
+   430→    coreSkills: ["Electronic Circuit Design", "Digital Signal Processing", "Microcontrollers & Embedded Systems", "Telecommunications", "PCB Design", "RF Engineering"],
+   431→    skillsToDevelop: ["IoT Development", "VLSI Design", "FPGA Programming", "5G & Beyond Technologies", "Embedded Linux", "Wireless Protocols"],
+   432→    duration: "5 Years (10 Semesters)",
+   433→    curriculum: ["Electronic Devices & Circuits", "Digital Electronics", "Signals & Systems", "Communications Theory", "Microcontrollers", "Digital Signal Processing", "Antennas & Wave Propagation", "Control Systems", "Integrated Circuits Design", "Electronics Engineering Design Project"],
+   434→    prerequisites: ["Excellent Mathematics and Physics", "Interest in electronics", "Attention to detail", "Logical thinking"],
+   435→    industries: ["Semiconductor & Electronics Manufacturing", "Telecommunications (Globe, Smart)", "Consumer Electronics", "Aerospace & Defense", "IoT", "Automotive"],
+   436→    salaryRange: { entry: "₱25,000 - ₱42,000/month", mid: "₱50,000 - ₱95,000/month", senior: "₱100,000 - ₱220,000+/month" },
+   437→    outlook: "Very strong. Philippines is a major semiconductor manufacturing hub; IoT and 5G are driving new demand.",
+   438→    demandLevel: "Very High",
+   439→    furtherStudy: ["MS Electronics Engineering", "MS Embedded Systems", "MS Telecommunications", "MS VLSI Design", "PhD in Electronics Engineering"],
+   440→    certifications: ["PRC Licensed Electronics Engineer", "Cisco CCNA/CCNP", "Embedded Systems Certification", "ARM Accredited Engineer", "Certified Wireless Network Expert"],
+   441→    guidelines: [
+   442→      "Pass the PRC Electronics Engineer Licensure Examination.",
+   443→      "Master PCB design software (Altium, KiCad) and embedded programming (C, Arduino, STM32).",
+   444→      "Join the Institute of Electronics Engineers of the Philippines (IECEP).",
+   445→      "Seek OJT at semiconductor firms (Texas Instruments, Intel Philippines) or telecom companies.",
+   446→      "Build personal electronics projects (IoT devices, robots) to showcase practical skills.",
+   447→      "Learn about IoT, 5G, and embedded AI—these are high-growth specialization areas.",
+   448→    ],
+   449→    bestForTracks: ["STEM"],
+   450→  },
+   451→  "BS Architecture": {
+   452→    description: "Art and science of designing buildings and spaces.",
+   453→    fullDescription: "BS Architecture is a 5-year program that combines art, science, and technology to design buildings and physical spaces. Students learn architectural design, building construction, urban planning, and sustainable design—preparing to shape the built environment.",
+   454→    careers: ["Architect", "Urban Designer", "Interior Designer", "Project Architect", "Landscape Architect"],
+   455→    careerPath: [
+   456→      { role: "Junior Architect / Draftsman", level: "Entry", years: "0-3 years", description: "Create drawings, build 3D models, assist in design development, and support project documentation." },
+   457→      { role: "Design Architect / Project Architect", level: "Mid", years: "3-7 years", description: "Lead design concepts, manage projects, coordinate with engineers, and oversee construction documents." },
+   458→      { role: "Senior Architect / Design Principal", level: "Senior", years: "7-15 years", description: "Lead major projects, manage design teams, and establish design reputation in the industry." },
+   459→      { role: "Firm Principal / Owner", level: "Executive", years: "15+ years", description: "Own and operate architecture firms, shape city skylines, and influence urban development policy." },
+   460→    ],
+   461→    coreSkills: ["Architectural Design", "Building Construction", "3D Modeling (SketchUp, Revit)", "Architectural Drawing (AutoCAD)", "Building Codes & Regulations", "Sustainable Design"],
+   462→    skillsToDevelop: ["BIM (Revit, ArchiCAD)", "Parametric Design (Grasshopper)", "Urban Planning", "Interior Design", "Construction Project Management", "Green Building (LEED)"],
+   463→    duration: "5 Years (10 Semesters)",
+   464→    curriculum: ["Architectural Design", "Building Construction", "Architectural Drawing", "History of Architecture", "Structural Design for Architects", "Building Materials", "Urban Planning", "Interior Design", "Site Planning", "Architectural Thesis"],
+   465→    prerequisites: ["Drawing/sketching ability", "Spatial and visual intelligence", "Creativity", "Mathematics and basic physics", "Attention to detail"],
+   466→    industries: ["Architecture Firms", "Construction & Real Estate", "Government (LGUs, planning offices)", "Interior Design", "Urban Development", "Heritage Conservation"],
+   467→    salaryRange: { entry: "₱20,000 - ₱35,000/month", mid: "₱45,000 - ₱85,000/month", senior: "₱100,000 - ₱250,000+/month" },
+   468→    outlook: "Steady. Construction boom and urban development projects sustain demand for licensed architects.",
+   469→    demandLevel: "High",
+
+[showing lines 120-469 of 1357; use offset=470 with limit to continue reading]

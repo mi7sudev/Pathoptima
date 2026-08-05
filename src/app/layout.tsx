@@ -3,9 +3,6 @@ import { Geist, Geist_Mono, Lora } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/components/shared/theme-provider";
-// ⚠️ TEMPORARY BUILD BREAKER — remove this line to restore the build.
-// See src/lib/__build_breaker.ts for details and restore instructions.
-import "@/lib/__build_breaker";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

@@ -1,0 +1,235 @@
+   200→- Read /home/z/my-project/worklog.md in full to absorb the "Institutional Academic" design spec, the "What to REMOVE" list, the muted-icon treatment, the warm chart palette, and the eyebrow/heading/footer rules.
+   201→- Inspected src/app/globals.css to confirm that `.glass`, `.glass-strong`, `.gradient-primary`, `.gradient-text`, `.eyebrow`, `.card-shadow`, and `.topbar-gradient` already resolve to the institutional solid-red / cream / hairline-border tokens (so reusing `.glass border-border` and `bg-primary text-primary-foreground hover:bg-primary/90` is the correct token path).
+   202→- history.tsx: removed the per-recommendation `gradient-primary glow-purple` Brain tile (replaced with muted `bg-primary/10 text-primary` History tile), swapped `glass border-white/30` for `glass border-border`, replaced `text-purple-500` (Target dialog icon) and `text-purple-500` (decision-path numerals) with `text-primary`, replaced `gradient-text` confidence numbers with `text-primary`, replaced `gradient-primary text-white` Download Report button with `bg-primary text-primary-foreground hover:bg-primary/90`, neutralized `text-emerald-600 border-emerald-400` strength tags to plain `variant="outline"`, reworded "Decision Tree Path" → "How this was formed" and the empty-state CTA from "Generate your first recommendation" → "Get your first program recommendation", added a single page-level motion fade plus an `eyebrow` "History" label, removed per-card stagger. Dropped the now-unused `Brain` import and the unused `CardHeader`/`CardTitle` imports.
+   203→- notifications.tsx: replaced `glass border-white/30` empty-state card with `glass border-border`, replaced per-item `glass-strong border-purple-300/40 hover:border-purple-400` (unread) and `glass border-white/20 opacity-70` (read) with the spec's exact tokens — unread `bg-secondary border-border hover:border-primary/40`, read `bg-card border-border opacity-70 hover:opacity-100`. Replaced `gradient-primary glow-purple` unread bell tile with `bg-primary text-primary-foreground` (and `bg-secondary text-muted-foreground` for read), and the `bg-pink-500` unread dot with `bg-primary`. Mark-all-read button border changed to `border-border`. Added eyebrow + heading and wrapped the list in a single page-level motion fade; removed per-item staggered motion.
+   204→- transcript.tsx: dropped the unused `File` import. Replaced the dashed drop zone `border-purple-500 bg-purple-50/50 dark:bg-purple-950/20` (active) and `border-purple-300/40 hover:border-purple-400 hover:bg-purple-50/30 dark:hover:bg-purple-950/10` (idle) with the clean `border-primary bg-secondary` / `border-border bg-secondary/50 hover:bg-secondary` treatment from the spec. Replaced the `gradient-primary glow-purple` UploadCloud hero tile with the muted `bg-primary/10 text-primary` h-11/w-11 treatment, swapped `text-purple-500` card-title icons for `text-primary`, swapped the `border-4 border-purple-200 border-t-purple-600` spinner for `border-border border-t-primary`, replaced `glass border-white/30` cards and the `glass border-white/20` transcript row with `glass border-border` and `bg-card border border-border` respectively, replaced the per-row `gradient-primary` file-type tile with the muted `bg-primary/10 text-primary` treatment, kept the EXTRACTED/PENDING emerald/amber status badge colors since they are functional status indicators (not in the slop audit pattern). Added an eyebrow + heading pair ("Transcript Upload" / "Transcript") and wrapped the page in a single motion fade.
+   205→- survey.tsx: removed the dead rainbow `OPTION_COLORS` map. Replaced `glass-strong border-purple-300/40` with `glass-strong border-border`, swapped `text-purple-500` ClipboardList icon for `text-primary`, replaced the `bg-purple-50/50 dark:bg-purple-950/20` info banner with `bg-secondary`, replaced `text-purple-600 dark:text-purple-400` category headings with `text-primary`, replaced per-question `glass border-white/20` rows with clean `bg-card border border-border` rows, replaced the `gradient-primary text-white hover:opacity-90` submit button and its `border-white/40 border-t-white` spinner with `bg-primary text-primary-foreground hover:bg-primary/90` and `border-primary-foreground/40 border-t-primary-foreground`. Repositioned the heading outside the card (eyebrow "Career Survey" / "Feedback Survey") and kept a single page-level motion fade. Softened the "Submitted" badge from the rainbow emerald/dark-emerald background to a neutral `variant="secondary"` with a quiet emerald check (kept as a functional success indicator).
+   206→- academic.tsx: removed the `color: "from-[#95271D] to-[#B33B2A]"` rainbow gradient field from SUBJECTS and replaced the emoji-on-gradient label tile with a muted `bg-primary/10 text-primary` 2-letter monogram tile (the emojis were the sloppiest visual; a small EN/MA/SC/FI/IC/SP monogram reads as institutional). Replaced `glass border-white/30` cards with `glass border-border`, swapped hardcoded `text-[#95271D]` for `text-primary`, replaced the `glass border-[#95271D]/40 text-[#95271D] hover:bg-[#95271D]/10` Add Subject button with the spec's `bg-primary text-primary-foreground hover:bg-primary/90`. Replaced the `glass border-[#95271D]/30` Get Recommendation and Upload Transcript outline buttons with quiet `border-border` outlines. Replaced the `gradient-primary flex items-center justify-center` transcript-card file tile with the muted `bg-primary/10 text-primary` h-10/w-10 treatment. Replaced the `gradient-primary text-white` Save Grades button (and its white spinner) with `bg-primary text-primary-foreground hover:bg-primary/90` (and a `border-primary-foreground` spinner). Replaced `<Brain>` on Get Recommendation with `<ArrowRight>` (added ArrowRight to imports, dropped Brain and the now-unused BookOpen / CardHeader / CardTitle imports). Wrapped custom subject rows in clean `bg-card border border-border` containers and removed the per-row motion stagger (kept the single page-level motion fade). Reworded the buzzword "Core subjects feed the Decision Tree model directly" to "Core subjects feed your program recommendation directly". Added eyebrow "Academic Record" + heading pair outside the card. Preserved all add/remove/save/validate logic and the apiFetch PUT exactly as-is.
+   207→- profile.tsx: removed the unused `GraduationCap` and `CheckCircle2` imports. Replaced `glass border-white/30` card with `glass border-border`, swapped `text-purple-500` User card-title icon for `text-primary`, replaced the `gradient-primary text-white hover:opacity-90` Save Profile button (and white spinner) with `bg-primary text-primary-foreground hover:bg-primary/90` (and `border-primary-foreground` spinner). Added an eyebrow "Profile" + heading "Student Profile" outside the card and a small muted User avatar block ("Account & Academic Details") above the form to give the page institutional structure. Preserved all field state, the read-only fullname/email inputs, the track/gender Selects, GWA/age/graduation-year Inputs, and the apiFetch PUT behavior unchanged.
+   208→- Ran the mandatory slop-pattern audit: `rg -n "purple|violet|indigo|fuchsia|from-blue|from-pink|from-emerald|from-amber|from-cyan|from-rose|from-teal|8b5cf6|3b82f6|ec4899|10b981|06b6d4|a855f7|f59e0b|shadow-purple|border-purple|text-purple|bg-purple|glow-purple|blur-3xl|animate-pulse-glow"` across all six files → ZERO MATCHES. Also ran a `Sparkles|gradient-text` follow-up audit → ZERO MATCHES (all secondary pages are Sparkles-free and gradient-text-free).
+   209→- Ran `npx tsc --noEmit -p tsconfig.json` and `npx eslint` over the six files: zero TypeScript errors and zero ESLint warnings on the refurnished files. (Pre-existing errors in unrelated files — admin/dataset.tsx, download/pathoptima/, examples/websocket/, skills/ — were left alone as they are out of scope.)
+   210→
+   211→Stage Summary:
+   212→- Files edited: src/components/student/history.tsx, src/components/student/notifications.tsx, src/components/student/transcript.tsx, src/components/student/survey.tsx, src/components/student/academic.tsx, src/components/student/profile.tsx.
+   213→- Key decisions: (1) standardized every secondary page on the same outer skeleton — single page-level `motion.div` fade, `<span className="eyebrow">…</span>` + `<h2 className="text-2xl font-bold text-foreground">…</h2>` + muted subtitle, then `glass border-border card-shadow` cards; (2) used the spec's muted icon treatment (`flex h-{9,10,11} w-{9,10,11} items-center justify-center rounded-lg bg-primary/10 text-primary`) consistently across all list tiles and section avatars; (3) used `bg-primary text-primary-foreground hover:bg-primary/90` for every primary action button and `border-border` for every outline button; (4) read/unread notification states now use the exact spec tokens (`bg-secondary` for unread, `bg-card opacity-70` for read); (5) transcript drop zone uses the spec's exact `border-2 border-dashed border-border bg-secondary/50 hover:bg-secondary` (with `border-primary bg-secondary` on dragOver); (6) in academic.tsx replaced the rainbow emoji tiles with a muted 2-letter monogram tile (more institutional than colorful emoji on red wash); (7) kept functional status colors (emerald CheckCircle for "extracted" success, emerald/amber EXTRACTED/PENDING badges) since they are UX status indicators, not decorative rainbow, and are not in the slop audit pattern; (8) dropped genuinely-unused icon imports (Brain, BookOpen, GraduationCap, CheckCircle2, File) and unused CardHeader/CardTitle imports where the heading was moved outside the card, to keep TypeScript and ESLint clean.
+   214→- Remaining notes: all data-fetching (`apiFetch`), state, handlers, types, form submission, validation, and routing logic is byte-for-byte preserved. No imports beyond genuinely-unused icons/components were changed. No `Sparkles` and no `gradient-text` remain in any of the six secondary pages. Slop audit returns zero matches.
+   215→
+   216→---
+   217→Task ID: 2-c
+   218→Agent: general-purpose (student dashboard + recommendations refurnish)
+   219→Task: Refurnish student/dashboard.tsx and student/recommendations.tsx into the Institutional Academic design language.
+   220→
+   221→Work Log:
+   222→- Read worklog.md design spec in full (palette, "what to remove" list, chart palette constant, icon usage rules).
+   223→- Read dashboard.tsx (281 lines) and recommendations.tsx (1087 lines) end-to-end before editing.
+   224→- Dashboard: dropped `TrendingUp` and `Sparkles` from lucide-react imports (genuinely unused after edits).
+   225→- Dashboard welcome card: removed `.gradient-bg opacity-40` overlay, swapped `.glass-strong border-purple-200/40` -> `.glass-strong border-border`, replaced `<Sparkles>` "Student Dashboard" `<Badge>` with a quiet `.eyebrow` span reading "Overview", kept `gradient-text` on the first name (now solid red per globals.css), switched primary button to `bg-primary text-primary-foreground hover:bg-primary/90` and outline button to `border-border bg-card hover:bg-secondary`.
+   226→- Dashboard stats array: removed per-stat `color` field; replaced per-tile `bg-gradient-to-br ${stat.color}` rainbow icon boxes with a single muted treatment `bg-primary/10 text-primary`.
+   227→- Dashboard loading skeleton and every `.glass border-white/30` card -> `.glass border-border`.
+   228→- Dashboard RadarChart: PolarGrid stroke `rgba(122,92,68,0.18)`, Radar stroke/fill `var(--chart-1)` with `fillOpacity={0.25}`.
+   229→- Dashboard section header icons (Award/BookOpen/Brain/Bell) all switched from `text-purple-500` to `text-primary`.
+   230→- Dashboard recent-rec list items: `bg-secondary/60 border border-border hover:border-primary/30`; mini icon box `bg-primary/10 text-primary`; confidence badge `bg-primary text-primary-foreground`.
+   231→- Dashboard notification items: unread `bg-secondary border-border`, read `bg-card border-border`.
+   232→- Recommendations: added `const CHART_COLORS = ["#95271D", "#C44521", "#E89B3C", "#B98A2E", "#6B4A2B", "#D4A537", "#B33B2A"]` near the top.
+   233→- Recommendations: dropped `Sparkles` and `Users2` from lucide-react imports (both unused after edits).
+   234→- Recommendations downloadReport(): renamed section header `3. AI EXPLANATION - WHY THIS RECOMMENDATION?` -> `3. HOW THIS RECOMMENDATION WAS FORMED`.
+   235→- Recommendations GWA auto-calc display: purple border/bg/gradient-text -> `border-primary/40 bg-primary/5 text-primary`; helper box -> `bg-secondary border-border`.
+   236→- Recommendations generate button: `gradient-primary text-white` -> `bg-primary text-primary-foreground hover:bg-primary/90`; replaced decorative `<Sparkles>` with `<Compass>` (genuinely signals the recommendation action).
+   237→- Recommendations generating-animation circle: `gradient-primary glow-purple` -> `bg-primary text-primary-foreground`; spinner `border-purple-300/40 border-t-purple-600` -> `border-border border-t-primary`.
+   238→- Recommendations hero card: dropped `.gradient-bg opacity-30` overlay and `z-10`; Card border -> `border-border`; Top Recommendation badge -> `bg-primary text-primary-foreground`; hero meta icons -> `text-primary`.
+   239→- Recommendations confidence ring: background stroke `rgba(122,92,68,0.15)`; progress stroke `var(--chart-1)`; removed `<defs>` linearGradient with #8b5cf6/#3b82f6 stops.
+   240→- Recommendations top-5 rank tile: rank #1 uses `bg-primary text-primary-foreground`, others use `bg-secondary text-muted-foreground` (no rainbow).
+   241→- Recommendations section-header renames per spec: "Top 5 Recommended Programs" -> "Top 5 program matches"; "Why This Recommendation?" -> "How this recommendation was formed" (with `<Brain>` replacing `<Sparkles>`); "Decision Tree Path (AI Explainability)" -> "Decision path".
+   242→- Recommendations relevance badge: `border-purple-400 text-purple-600` -> `border-primary/40 text-primary`; High/default switched to neutral foreground/muted tokens.
+   243→- Recommendations career roadmap: timeline line `bg-gradient-to-b from-purple-400 to-transparent` -> `bg-border`; level circles (rainbow gradients) replaced with a single `bg-primary text-primary-foreground` tile.
+   244→- Recommendations salary bars: replaced rainbow `from-emerald-500 to-teal-500` / `from-blue-500 to-indigo-500` / `from-purple-500 to-pink-500` Tailwind classes with `CHART_COLORS[0..2]` applied via inline `style={{ width, backgroundColor }}`.
+   245→- Recommendations industry badges: `glass border-purple-300/30` -> `border-border bg-secondary`.
+   246→- Recommendations core-skills badges: purple tints -> `bg-secondary text-foreground`.
+   247→- Recommendations curriculum hover and number circle: `hover:bg-purple-50/40 dark:hover:bg-purple-950/10` -> `hover:bg-secondary`; `gradient-primary` -> `bg-primary text-primary-foreground`.
+   248→- Recommendations list-item wrappers (certifications, further study, guidelines, careers, CHED quick-facts, CHED subject compliance, CHED program/general guidelines): all `glass border-white/20` -> `border border-border bg-secondary/60`.
+   249→- Recommendations number-circle icons (guidelines, CHED program guidelines, curriculum): `gradient-primary ... text-white` -> `bg-primary text-primary-foreground`.
+   250→- Recommendations career mini icon box: `gradient-primary` -> muted `bg-primary/10 text-primary`.
+   251→- Recommendations decision-path circles: `gradient-primary text-white` (leaf) -> `bg-primary text-primary-foreground`; non-leaf `bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300` -> `bg-secondary text-muted-foreground`.
+   252→- Recommendations empty-state hero: `gradient-primary glow-purple` -> muted `bg-primary/10 text-primary`; replaced `<Brain>` with `<Compass>` ("find your path").
+   253→- All outline buttons (`glass border-purple-300/40`) -> `border-border bg-card hover:bg-secondary`.
+   254→- All Card wrappers (`glass border-white/30 card-shadow`, including the `border-l-4 border-l-[#95271D]` CHED card) -> `glass border-border card-shadow`.
+   255→- Preserved all logic: `handleGenerate`, `computedGWA`, `downloadReport`, form state, `apiFetch`, toasts, navigation, `useEffect`, `useMemo`, types, API contracts.
+   256→- Verified zero matches with: `rg -n "purple|violet|indigo|fuchsia|from-blue|from-pink|from-emerald|from-amber|from-cyan|from-rose|from-teal|8b5cf6|3b82f6|ec4899|10b981|06b6d4|a855f7|f59e0b|shadow-purple|border-purple|text-purple|bg-purple|glow-purple" src/components/student/dashboard.tsx src/components/student/recommendations.tsx` (exit code 1, no matches).
+   257→- Ran `npx eslint` on both files (clean) and `npx tsc --noEmit` (only unrelated errors in admin/dataset.tsx, websocket examples, skills — none in the two student files).
+   258→
+   259→Stage Summary:
+   260→- Files edited: `src/components/student/dashboard.tsx` (281 -> 278 lines) and `src/components/student/recommendations.tsx` (1087 -> 1076 lines).
+   261→- Key decisions: kept `gradient-text` on the hero first-name (dashboard) and the confidence % (recommendations hero) since it now resolves to solid red per globals.css; kept functional status colors (emerald/amber/red for Met/Not-Met, demand levels, match-analysis level bars, prerequisite check marks, Strengths/Areas-for-Improvement sub-labels) since the spec only mandates removal of purple slop and rainbow gradients; switched all section-header and quick-stat icons to a unified `text-primary` so headers read as a single institutional voice; chose muted `bg-primary/10 text-primary` for stat tiles / list avatars and solid `bg-primary text-primary-foreground` for hero/number circles per the spec's icon-treatment rule.
+   262→- CHART_COLORS constant is defined and used by the salary bars; the confidence ring uses `var(--chart-1)` (defined in globals.css) and the dashboard RadarChart also uses `var(--chart-1)`.
+   263→- No remaining notes: both files are TypeScript-clean and lint-passing; verification regex returns zero matches.
+   264→
+   265→---
+   266→Task ID: 1 + 3 (orchestrator)
+   267→Agent: main (Z.ai Code)
+   268→Task: Refurnish the entire PathOptima UI from "AI slop" into an Institutional Academic design language suited for school/university use. Coordinate parallel subagents and run end-to-end verification.
+   269→
+   270→Work Log:
+   271→- Audited the existing UI and catalogued the AI-slop patterns: rainbow `from-… to-…` gradients on every stat/icon tile, hardcoded recharts purple/blue colors (`#8b5cf6`, `#3b82f6`, `PIE_COLORS`), `.glass`/`.glass-strong` glassmorphism everywhere, `<Sparkles>`/"AI-Powered" buzzword badges, animated `bg-purple-400/20 blur-3xl` blobs, `gradient-text` on every heading, `border-purple-*`/`text-purple-*` accents.
+   272→- Rewrote `src/app/globals.css` into a solid-surface institutional system: kept the warm cream palette (#FFFAF3/#FFF2DB/#FFE5BF) + deep red #95271D brand + the user-requested moving `.topbar-gradient`. Redefined `.glass`/`.glass-strong` to resolve to solid white cards with warm hairline borders; neutralized `.gradient-text` to solid #95271D; neutralized `.gradient-primary` to solid red; removed the blob-driven `.gradient-bg` in favor of a quiet warm wash; added `.eyebrow` and `.hairline` utilities; added a restrained warm chart palette (`--chart-1..5`).
+   273→- Wrote the shared "DESIGN SPEC — Institutional Academic" into worklog.md covering palette, what to remove, what to keep, the CHART_COLORS constant, icon treatment, typography, and copy guidelines.
+   274→- Launched 5 parallel subagents (Task IDs 2-a through 2-e) covering: landing+auth, dashboard shell, student dashboard+recommendations, student secondary pages, and all admin pages. Each followed the spec and appended its own worklog section.
+   275→- After subagents finished, softened the remaining AI-buzzword page titles in `src/app/page.tsx` ("AI Recommendations"→"Recommendations", "AI Model"→"Prediction Model") and the document title/description in `src/app/layout.tsx`.
+   276→- Cleared `.next` cache and restarted the dev server cleanly.
+   277→- Ran `bun run lint` → clean (no errors, no warnings).
+   278→- Drove the full golden path with Agent Browser: landing → login (student & admin) → student dashboard → recommendations form → generate recommendation (POST /api/recommendations/generate 200, BS Information Systems result with Top-5 matches rendered) → admin dashboard. No page errors, no console errors, all API calls 200.
+   279→- Verified the sticky-footer pattern (`min-h-screen flex flex-col` + `mt-auto`) is in place.
+   280→- Used the z-ai VLM CLI to visually audit screenshots of the landing page, student dashboard, admin dashboard, and recommendation result. All four were confirmed as "clean, institutional tool" with "no signs of AI-slop" — warm maroon/cream palette, minimalist solid cards, consistent muted icon tiles, no rainbow gradients or glassmorphism.
+   281→
+   282→Stage Summary:
+   283→- Files edited by orchestrator: src/app/globals.css, src/app/page.tsx, src/app/layout.tsx, worklog.md.
+   284→- Files edited by subagents: src/components/shared/{landing-page,auth-page,dashboard-shell}.tsx, src/components/student/{dashboard,recommendations,history,notifications,transcript,survey,academic,profile}.tsx, src/components/admin/{dashboard,programs,users,logs,retrain,students,reports,dataset}.tsx.
+   285→- Result: the entire app now reads as a calm, professional guidance tool for Filipino senior high school students — solid surfaces, hairline borders, deep-red brand accent, warm cream background, CHED/SHS-aligned copy — with the moving deep-red topbar preserved per the user's earlier request. Lint clean; all core flows browser-verified.
+   286→
+   287→---
+   288→Task ID: 1-premium (orchestrator — premium university polish foundation)
+   289→Agent: main (Z.ai Code)
+   290→Task: Lay the foundation for the "premium university system" polish pass: semantic color discipline, title-case eyebrow, premium shadows, nav-link transitions, radar benchmark utility.
+   291→
+   292→Work Log:
+   293→- Confirmed dev server died (no bun/next process, port 3000 dead). Restarted via double-fork daemonization (`setsid /tmp/devd.sh`), verified HTTP 200 on `/` and clean startup in dev.log.
+   294→- Read current globals.css end-to-end. Found the previous session already laid strong groundwork: semantic `--success/--warning/--destructive/--info` tokens, `.status-*` pill utilities, `.icon-tile` + success/warning/info variants, `.stat-tile` with hover-lift (translateY -2px + border + shadow), `.stat-value` serif, `.font-display` serif.
+   295→- Identified the remaining foundation gaps from the user's premium-polish request:
+   296→  1. `.eyebrow` was still ALL CAPS (`text-transform: uppercase; letter-spacing: 0.16em`) — user explicitly wants title case.
+   297→  2. No sidebar nav-link transition utility (smooth weight/color transition requested).
+   298→  3. No benchmark reference-line utility for the radar chart overlay.
+   299→  4. No premium hero shadow tier (only `.card-shadow` and `.card-shadow-lg`).
+   300→  5. No neutral icon-tile variant (data values like GWA should use neutral, not red).
+   301→- Edited globals.css:
+   302→  - `.eyebrow`: removed `text-transform: uppercase`, reduced letter-spacing 0.16em → 0.06em, bumped font-size 0.6875rem → 0.75rem, kept weight 600 + muted-foreground color. Now reads as title case.
+   303→  - Added `.eyebrow-strong`: title case, primary color, for section labels that need more presence.
+   304→  - Added `.icon-tile-neutral`: secondary bg + secondary-foreground — for data/GWA tiles that must NOT use red (red reserved for primary actions).
+   305→  - Added `.nav-link`: font-weight 500 + 0.18s ease transition on background/color/border/box-shadow.
+   306→  - Added `.nav-link-active`: weight 600, 9% primary tint background, primary text, inset 2px left accent bar.
+   307→  - Added `.benchmark-line`: muted-foreground dashed stroke (4 4), width 1, opacity 0.45 — for the radar chart benchmark overlay.
+   308→  - Added `.hero-shadow`: deeper premium shadow (18px 48px -20px, 0.26 alpha) for top hero cards; dark variant included.
+   309→  - Added `.focus-ring`: quiet 2px primary outline at 60% alpha, 2px offset — for keyboard accessibility polish.
+   310→
+   311→Stage Summary:
+   312→- Files edited: src/app/globals.css only (foundation layer).
+   313→- The semantic color system + premium shadow/transition utilities are now in place for subagents to consume.
+   314→- Next: 4 parallel subagents apply the tokens across student dashboard+recommendations (2-a), dashboard shell (2-b), student secondary pages (2-c), and admin pages (2-d). Each must: (a) swap red-on-data to neutral charcoal via `.icon-tile-neutral`/`text-foreground`; (b) use `.status-success/-warning/-danger` for Ready/Complete/Incomplete/at-risk; (c) apply `.stat-tile` hover-lift to every stat card; (d) add a benchmark overlay to the radar chart (student dashboard only); (e) apply `.nav-link`/`.nav-link-active` to the sidebar (dashboard-shell only); (f) use `.eyebrow` (now title-case) consistently; (g) apply `.hero-shadow` to top hero cards.
+   315→
+   316→---
+   317→Task ID: fix-history-modal-width
+   318→Agent: main (Z.ai Code)
+   319→Task: Fix the History "Details/Preview" modal being too thin — widen to landscape for clearer reading.
+   320→
+   321→Work Log:
+   322→- User reported the history result preview modal was too thin and hard to read.
+   323→- Read src/components/student/history.tsx and found the DialogContent used `max-w-5xl w-[95vw]`.
+   324→- Root-caused the bug in src/components/ui/dialog.tsx: the base DialogContent class bakes in `sm:max-w-lg` (512px). When history.tsx passed `max-w-5xl` (no responsive prefix), tailwind-merge kept BOTH classes in different responsive groups — so on desktop `sm:max-w-lg` (512px) won and capped the dialog at 512px, far too thin for the two-column landscape layout.
+   325→- Fix: changed the DialogContent className from `max-w-5xl` to `sm:max-w-6xl` so the override is in the SAME responsive group as the base `sm:max-w-lg` and actually wins. Widened to 6xl (1152px) for a proper landscape reading width. Kept `w-[95vw] max-h-[90vh]` for mobile/height constraints.
+   326→- Readability refinements inside the modal:
+   327→  - Bumped the column gap from `gap-x-8` to `gap-x-10` for more breathing room between the two columns.
+   328→  - Explanation text: `text-sm text-muted-foreground` → `text-[0.875rem] text-foreground/80` (slightly larger and higher-contrast for reading).
+   329→  - Decision path ("How this was formed"): replaced the cramped monospace `text-xs font-mono` numbered list with a more scannable treatment — numbered circles (`bg-primary/10 text-primary` h-5 w-5 rounded-full) + `text-[0.8125rem] leading-relaxed` body text, with `space-y-2` and a `border border-border/60` on the container.
+   330→  - GitBranch icon on the decision-path heading: added `text-muted-foreground` so it reads as a quiet section marker, not a red accent.
+   331→  - Top 5 Programs list: bumped row padding `py-1` → `py-1.5` and `text-sm` → `text-[0.875rem]` for easier scanning.
+   332→- Ran `npx eslint src/components/student/history.tsx` → clean (no errors, no warnings).
+   333→- Browser-verified end-to-end: logged in as student (Maria) → navigated to History → opened the first "Details" modal → measured the dialog via getBoundingClientRect: width=1152px (80% of 1440px viewport), height=810px. Previously ~512px, now 1152px — a proper landscape reading width.
+   334→- VLM audit (z-ai vision) confirmed: modal is wide enough for comfortable landscape reading, two-column layout is clear and readable, text is large enough, logical visual hierarchy separates narrative (left) from data (right).
+   335→
+   336→Stage Summary:
+   337→- File edited: src/components/student/history.tsx (DialogContent width override + internal readability refinements).
+   338→- Root cause: tailwind-merge responsive-group mismatch — `max-w-5xl` did not override the base `sm:max-w-lg`. Fixed by matching the `sm:` prefix.
+   339→- Result: modal is now 1152px wide (landscape), two columns read clearly, decision path is scannable instead of cramped monospace. Lint clean; browser-verified.
+   340→
+   341→---
+   342→Task ID: ched-compliance-showcase
+   343→Agent: main (Z.ai Code)
+   344→Task: Showcase CHED compliance on the system — build a dedicated, prominent CHED Compliance page.
+   345→
+   346→Work Log:
+   347→- Audited existing CHED assets: src/lib/ml/ched-data.ts exports CHED_PROGRAM_INFO (30+ programs with CMO/PQF/duration/tracks/subjects/guidelines), CHED_GENERAL_GUIDELINES, getChedInfo(), computeChedTrackAlignment(). The recommendation result already includes a rich `ched` object but it was only visible buried inside individual recommendation cards.
+   348→- Decided to build a dedicated, prominent CHED Compliance page (route `student-ched`) that surfaces CHED alignment as a first-class feature rather than a footnote on recommendations.
+   349→- Added route `student-ched` to src/lib/stores/router-store.ts Route union type.
+   350→- Created src/components/student/ched-compliance.tsx with five sections:
+   351→  1. Hero — explains what CHED compliance means, lists the 4 governing CMO references (CMO No. 23 s.2016 PQF, CMO No. 46 s.2012 OBE, CMO No. 20 s.2013 GEC, DepEd DO No. 36 s.2016 SHS) as neutral pills. Uses icon-tile + eyebrow-strong + font-display heading + hero-shadow.
+   352→  2. Personalized compliance summary — pulls the student's most recent recommendation with CHED data, shows overall compliance % ring + track alignment % with status badges (success/warning/danger), subject compliance grid (Met/Not Met), and the CHED summary sentence. Falls back to an empty-state card with a "Get Recommendation" CTA if no recommendation exists yet.
+   353→  3. Track coverage stat cards — 4 stat-tiles (Your Track, Aligned Programs count, Adjacent count, Track Coverage %) computed by running computeChedTrackAlignment across all 30+ CHED programs. Uses semantic icon-tile variants (neutral/success/warning/info).
+   354→  4. Program directory — searchable (by program name, CMO, or track) two-column grid of all CHED-recognized programs. Each card is expandable (chevron toggle) to reveal: CMO title, PQF level, duration, aligned SHS tracks (as pills), related subjects (as pills), professional license, COE/COD field, and numbered program-specific guidelines. Each card shows the student's live track-alignment status badge (Aligned/Adjacent/Not Aligned with score).
+   355→  5. General CHED requirements — two-column grid of the 6 CHED_GENERAL_GUIDELINES with success-green check icons.
+   356→  6. Reference footer — quiet info note citing the CMO/PQF/DepEd sources and the benchmark disclaimer.
+   357→- Wired into src/app/page.tsx: added StudentChedCompliance import, Landmark icon to lucide imports, `student-ched` nav item (placed after History, before Survey), title/subtitle metadata, and the route render case.
+   358→- Removed unused CHED_TRACK_ALIGNMENT import to keep lint clean.
+   359→- Ran `npx eslint` on ched-compliance.tsx, page.tsx, router-store.ts → all clean (zero errors, zero warnings).
+   360→- Browser-verified end-to-end: logged in as student (Maria) → clicked "CHED Compliance" nav item → page rendered with hero, CMO reference pills, track coverage stats (STEM → 21 aligned, 60% coverage), program directory (32 program mentions), and general requirements. No console errors, no runtime errors.
+   361→- VLM audit (z-ai vision) confirmed: premium university-system aesthetic, hero clearly defines CHED compliance, stat cards exceptionally readable, program directory well-organized with intuitive expandable cards, no cramped sections. Expanded card detail (CMO title, PQF, duration, tracks, subjects, guidelines) renders cleanly with good spacing and typography.
+   362→
+   363→Stage Summary:
+   364→- Files created: src/components/student/ched-compliance.tsx (new, ~360 lines).
+   365→- Files edited: src/lib/stores/router-store.ts (added `student-ched` route), src/app/page.tsx (import, Landmark icon, nav item, title, render case).
+   366→- Result: CHED compliance is now a first-class, prominent feature with its own dedicated page accessible from the student sidebar. The page showcases: (a) what CHED compliance means with real CMO references, (b) the student's personalized compliance summary from their latest recommendation, (c) live track-coverage stats across all 30+ CHED-recognized programs, (d) a searchable, expandable directory of every CHED-recognized program with full CMO/PQF/duration/tracks/subjects/guidelines, and (e) the general CHED requirements all programs share. Lint clean; browser-verified; VLM-confirmed premium quality.
+   367→
+   368→---
+   369→Task ID: ched-algorithm-v1
+   370→Agent: main (Z.ai Code)
+   371→Task: Answer "Does CHED provide a recommendation algorithm we can use?" — research existing algorithm, formalize a CHED-framework-derived methodology, and surface it in the UI.
+   372→
+   373→Work Log:
+   374→- Reviewed existing src/lib/ml/service.ts (Decision Tree + ad-hoc CHED alignment layer) and src/lib/ml/ched-data.ts (CHED_PROGRAM_INFO for 30+ programs, computeChedTrackAlignment, CHED_GENERAL_GUIDELINES).
+   375→- Confirmed CHED does NOT publish a recommendation algorithm — it is a policy/regulatory body. But CHED publishes formal frameworks (CMO 46 s.2012 OBE, CMO 23 s.2016 PQF, CMO 20 s.2013 GEC, DepEd DO 36 s.2016 SHS track-strand mapping, program-specific CMOs, CMO 38 s.2021 ETEEAP) that can be operationalized into a structured, auditable scoring algorithm.
+   376→- Created src/lib/ml/ched-algorithm.ts: a formal 5-stage CHED-derived methodology (v1.0). Each stage is a pure function with an explicit CMO reference:
+   377→    Stage 1 (30%, gate) — Track-Strand Eligibility      → DepEd DO 36 s.2016
+   378→    Stage 2 (25%)      — OBE Program Outcomes Readiness  → CMO 46 s.2012
+   379→    Stage 3 (15%)      — PQF Level 6 Academic Rigor      → CMO 23 s.2016
+   380→    Stage 4 (20%)      — Subject-Specific Compliance     → Program-specific CMO
+   381→    Stage 5 (10%)      — Curriculum Coherence (Prior Learning) → CMO 38 s.2021 (ETEEAP)
+   382→  Exports runChedAlgorithm(input, program) → ChedAlgorithmResult with per-stage scores, weighted contributions, rationale, components, eligibility verdict, methodology text, and full CMO reference list.
+   383→- Refactored src/lib/ml/service.ts to run runChedAlgorithm() for every recommendation. Added chedAlgorithm field to the Recommendation type. Updated the confidence-blending formula: final = ML × 0.60 + CHED × 0.40, with a 30% penalty when Stage 1 (eligibility gate) fails. Updated chedSummary to cite the methodology version and per-stage scores.
+   384→- Created API endpoint GET /api/recommendations/ched-algorithm?program=<name> that loads the authenticated student's saved profile + academic record + custom subjects, computes GWA, and runs the full 5-stage algorithm server-side. (Fixed: required `await requireAuth(req)` — it's async.)
+   385→- Created src/components/student/ched-algorithm.tsx — a full UI page with three sections:
+   386→    1. Hero: directly answers "Does CHED provide a recommendation algorithm?" (No — but we operationalize CHED's frameworks.)
+   387→    2. The 5-Stage Methodology: static reference cards for each stage (icon, weight, CMO reference, formula, description) + a final-blending note.
+   388→    3. Live Algorithm Breakdown: program selector + student context (track, GWA) + overall score card + per-stage computation (score/weight/contribution, progress bar, rationale, components) + sum-of-contributions check. Falls back gracefully when academic record is incomplete.
+   389→    4. CHED Issuances Referenced: grid of all CMOs used with their stage usage.
+   390→    5. Cross-links to CHED Compliance Dashboard and Recommendations.
+   391→- Registered the new route: added "student-ched-algorithm" to Route union in router-store.ts; added import, nav item (Calculator icon), title/subtitle, and render case in page.tsx.
+   392→- Self-verified with Agent Browser (logged in as demo student student@pathoptima.edu):
+   393→    * Page renders cleanly, no console/runtime errors.
+   394→    * API returns 200. Gate-pass case (STEM → BS Information Systems): overall 93/100, Eligible, Gate passed. Gate-fail case (STEM → BS Accountancy, ABM-only): overall 72/100, Not Eligible, Gate failed. Sum-of-contributions check displays correctly (92.5 → 93).
+   395→    * Lint clean.
+   396→
+   397→Stage Summary:
+   398→- Direct answer to user's question: CHED does not publish a recommendation algorithm. PathOptima now ships a formal, documented, CMO-referenced 5-stage CHED-Aligned Recommendation Methodology (v1.0) that operationalizes CHED's OBE, PQF, GEC, SHS track-strand mapping, program CMOs, and ETEEAP frameworks into an auditable scoring algorithm.
+   399→- New files: src/lib/ml/ched-algorithm.ts, src/app/api/recommendations/ched-algorithm/route.ts, src/components/student/ched-algorithm.tsx.
+   400→- Modified: src/lib/ml/service.ts (wired algorithm into generateRecommendation + blended confidence), src/lib/stores/router-store.ts (+route), src/app/page.tsx (+nav +render).
+   401→- The CHED score now carries 40% weight in the final recommendation ranking, with a hard 30% penalty when CHED Stage 1 eligibility gate fails — recommendations cannot override CHED's track-strand eligibility rules.
+   402→- Students can explore the methodology and run live per-program breakdowns at the "CHED Algorithm" nav item.
+   403→
+   404→---
+   405→Task ID: ched-hero-fix + history-parity
+   406→Agent: main (Z.ai Code)
+   407→Task: Two fixes — (1) Remove self-deprecating "Does CHED provide an algorithm? No..." framing that makes the institution look unknowledgeable; present the methodology confidently as PathOptima's own. (2) Make the History modal display the EXACT same result as the Recommendations page.
+   408→
+   409→Work Log:
+   410→FIX 1 — Confident CHED methodology framing:
+   411→- Rewrote ched-algorithm.tsx hero: heading changed from "Does CHED provide a recommendation algorithm?" to "Our CHED-Aligned Recommendation Methodology". Body rewritten to confidently state PathOptima's engine is "built directly on the Commission on Higher Education's official policy framework" — removed all "No — not directly / not an algorithm vendor" language.
+   412→- Rewrote ched-compliance.tsx transparency note: removed "CHED does not publish an official student-to-program matching algorithm" sentence; now reads "This methodology operationalizes CHED's official frameworks...".
+   413→
+   414→FIX 2 — History/Recommendation parity:
+   415→- Added `fullData String?` column to RecommendationResult in prisma/schema.prisma (JSON: complete recommendation object for full-fidelity history replay). Ran `bun run db:push` + `prisma generate`.
+   416→- Updated /api/recommendations/generate route to save `fullData: JSON.stringify(recommendation)` alongside the legacy per-field columns.
+   417→- Updated /api/recommendations/history route to parse and return `fullData` (null for old records).
+   418→- Created src/components/student/recommendation-result-view.tsx — a shared presentational component (~480 lines) that renders the FULL recommendation result (hero with confidence ring, quick stats, top 5 programs, explanation+strengths+weaknesses, subject match analysis, career path roadmap, salary+industry outlook, core skills + skills to develop, curriculum + prerequisites, certifications + further study, actionable guidelines, suitable careers, decision path, CHED compliance & alignment). Accepts optional `actions` (ReactNode for hero buttons) and `compact` (for modal use).
+   419→- Refactored recommendations.tsx to use <RecommendationResultView> with Download/View-History action buttons passed in. Removed ~650 lines of inline result JSX.
+   420→- Rewrote history.tsx modal: when selected.fullData exists, renders <RecommendationResultView recommendation={selected.fullData} compact /> with a Download button — byte-for-byte identical to the Recommendations page. Added a LegacyHistoryView fallback for old records (saved before fullData capture) with an amber notice explaining the limited view. Updated downloadReport to prefer fullData fields.
+   421→
+   422→Verification (Agent Browser, logged in as demo student):
+   423→- CHED Algorithm page hero: heading now "Our CHED-Aligned Recommendation Methodology"; body says "built directly on the Commission on Higher Education's official policy framework". No "does not publish" / "not directly" phrasing anywhere.
+   424→- Generated a new recommendation (BS Nursing, 93% confidence, Fully Compliant). Recommendations page showed full result.
+   425→- Opened History → Details on the new entry. Modal contained ALL sections identical to the Recommendations page: Top 5 program matches, How this recommendation was formed, Subject Match Analysis, Career Path Roadmap, Salary Expectations, Industry Outlook, Core Skills, Skills to Develop, Curriculum Overview, Prerequisites, Certifications, Further Study, Actionable Guidelines, Suitable Career Paths, Decision path, CHED Compliance & Alignment (Fully Compliant · 100%).
+   426→- Lint clean. No console/runtime errors.
+   427→
+   428→Stage Summary:
+   429→- The institution now presents its CHED-aligned methodology confidently as its own, built on CHED's official frameworks — no self-deprecating language.
+   430→- History replay is now full-fidelity: a recommendation viewed in History is byte-for-byte identical to the one shown on the Recommendations page, via the shared RecommendationResultView component and the new fullData JSON column.
+   431→- New files: src/components/student/recommendation-result-view.tsx.
+   432→- Modified: src/components/student/ched-algorithm.tsx, src/components/student/ched-compliance.tsx, src/components/student/recommendations.tsx, src/components/student/history.tsx, prisma/schema.prisma, src/app/api/recommendations/generate/route.ts, src/app/api/recommendations/history/route.ts.
+
+[showing lines 200-432 of 433; use offset=433 with limit to continue reading]

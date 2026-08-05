@@ -430,3 +430,36 @@ Stage Summary:
 - History replay is now full-fidelity: a recommendation viewed in History is byte-for-byte identical to the one shown on the Recommendations page, via the shared RecommendationResultView component and the new fullData JSON column.
 - New files: src/components/student/recommendation-result-view.tsx.
 - Modified: src/components/student/ched-algorithm.tsx, src/components/student/ched-compliance.tsx, src/components/student/recommendations.tsx, src/components/student/history.tsx, prisma/schema.prisma, src/app/api/recommendations/generate/route.ts, src/app/api/recommendations/history/route.ts.
+
+---
+Task ID: 4
+Agent: main (coordinating)
+Task: Undo build breaker, update college programs to match courses.com.ph (99 programs)
+
+Work Log:
+- Undid the temporary build breaker: removed `import "@/lib/__build_breaker"` from src/app/layout.tsx and deleted src/lib/__build_breaker.ts
+- Fetched https://www.courses.com.ph/college-courses-in-the-philippines/ via z-ai page_reader CLI
+- Parsed 97 raw bachelor-program links from the HTML; normalized to 99 programs (after dedup + reconciling BSBA-major naming)
+- Built master spec (/tmp/master_spec.json) mapping each program to primary SHS track + aligned tracks
+- Delegated bulk file updates to full-stack-developer subagent (completed before context timeout)
+- Verified all 6 data structures now contain exactly 99 entries:
+  * COLLEGE_PROGRAMS (training-data.ts): 99
+  * PROGRAM_INFO (training-data.ts): 99
+  * CHED_TRACK_ALIGNMENT (ched-data.ts): 99
+  * CHED_PROGRAM_INFO (ched-data.ts): 99
+  * COHERENCE_HINTS (ched-algorithm.ts): 99
+  * PROGRAM_PROFILES (student-profile.ts): 99
+- Reconciled 6 program names to match website (e.g. BS Electronics Engineering → BS Electronics and Communications Engineering; BS Marketing Management → BS Business Administration Major in Marketing Management)
+- Removed 4 programs not on the website (Bachelor of Laws pre-law, BS Entertainment and Multimedia Computing, BS Industrial Technology, BS Electronics Technology)
+- Updated generateStudent() decision rules to cover all 99 programs
+- Refactored seed.ts matchTracksForProgram() to use CHED_TRACK_ALIGNMENT directly (eliminated duplicated logic)
+- Cleared DB tables (CollegeProgram, Dataset, RecommendationResult) and re-ran db:seed → 99 programs inserted
+- Ran `bun run lint` → clean, no errors
+- Verified dev server: HTTP 200 on /, /api/programs returns 99 programs
+- Agent Browser verification: home page renders, student demo login works, dashboard loads, recommendation engine produces results with real program names (BS Computer Science, BS Nursing, BS Information Systems)
+
+Stage Summary:
+- College program dataset fully aligned with courses.com.ph: 99 programs across STEM (57), ABM (16), HUMSS (23), TVL (1), GAS (2)
+- All 5 data files updated in sync; database re-seeded; lint clean; app verified via Agent Browser
+- The recommendation engine, CHED compliance directory, and CHED algorithm explorer all auto-pick up the new programs via Object.keys() iteration
+- Temporary build breaker fully removed; app is now runnable and publishable

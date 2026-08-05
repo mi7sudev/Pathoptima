@@ -17,6 +17,7 @@ import {
   PROGRAM_INFO,
   TRACKS,
 } from "../src/lib/ml/training-data";
+import { CHED_TRACK_ALIGNMENT } from "../src/lib/ml/ched-data";
 
 async function main() {
   console.log("🌱 Seeding PathOptima database...");
@@ -153,7 +154,7 @@ async function main() {
           { program: "BS Information Systems", confidence: 72.3 },
           { program: "BS Computer Engineering", confidence: 65.1 },
           { program: "BS Information Technology", confidence: 58.9 },
-          { program: "BS Electronics Engineering", confidence: 41.2 },
+          { program: "BS Electronics and Communications Engineering", confidence: 41.2 },
         ]),
       },
     });
@@ -212,18 +213,21 @@ async function main() {
 }
 
 function matchTracksForProgram(program: string): string[] {
-  if (program.startsWith("BS Computer") || program.startsWith("BS Information") || program.includes("Engineering") || program.includes("Architecture") || program.includes("Mathematics") || program.includes("Physics") || program.includes("Chemistry") || program.includes("Biology") || program.includes("Nursing") || program.includes("Medical") || program.includes("Pharmacy")) {
-    return ["STEM"];
+  // Look up the CHED-aligned tracks from the canonical CHED_TRACK_ALIGNMENT map.
+  // This is the single source of truth — no duplicate keyword logic.
+  const aligned = CHED_TRACK_ALIGNMENT[program];
+  if (aligned && aligned.length > 0) {
+    // Normalize the CHED track tokens (e.g., "TVL-ICT" → "TVL") so the seed
+    // value matches the canonical SHS track list used elsewhere in the app.
+    const normalized = new Set<string>();
+    for (const t of aligned) {
+      const upper = t.toUpperCase();
+      const trackOnly = upper.includes("-") ? upper.split("-")[0] : upper;
+      normalized.add(trackOnly);
+    }
+    return Array.from(normalized);
   }
-  if (program.includes("Accountancy") || program.includes("Business") || program.includes("Marketing") || program.includes("Finance") || program.includes("Economics") || program.includes("Hospitality") || program.includes("Tourism")) {
-    return ["ABM"];
-  }
-  if (program.startsWith("AB ") || program.includes("Education") || program.includes("Laws") || program.includes("Social Work")) {
-    return ["HUMSS"];
-  }
-  if (program.includes("Industrial Technology") || program.includes("Electronics Technology") || program.includes("Entertainment") || program.includes("Computer Engineering")) {
-    return ["TVL", "STEM"];
-  }
+  // Fallback (should never trigger for the 99 canonical programs)
   return ["GAS"];
 }
 
