@@ -1171,3 +1171,33 @@ Stage Summary:
 - Two files changed: REWRITTEN /src/app/api/chat/route.ts (streaming SSE + robust error/fallback handling) and REWRITTEN /src/components/shared/chat-widget.tsx (stream consumer + live caret + abort handling + error bubble).
 - System prompt unchanged — still strictly scoped to PathOptima's data (99 CHED programs, 5 SHS tracks, 5-stage methodology, platform usage). Out-of-scope questions are politely declined and redirected.
 - Lint: 100% clean. Browser-verified: chat opens, streams, maintains scope, and handles errors gracefully.
+
+---
+Task ID: 15
+Agent: main
+Task: Replace the system logo — swap the old tcu-derived logo.png with the user-supplied unilogo.png across all surfaces (landing header/footer, auth pages, dashboard sidebar, favicon).
+
+Work Log:
+- Located the uploaded file at /home/z/my-project/upload/unilogo.png (1024x1024 RGBA PNG, 510KB).
+- Grepped the codebase for all logo references — found 5 surfaces all pointing to /logo.png:
+  - src/components/shared/site-header.tsx:123 (landing page header, 36x36 container)
+  - src/components/shared/landing-page.tsx:839 (landing page footer, 32x32 container)
+  - src/components/shared/dashboard-shell.tsx:39 (dashboard sidebar brand, 32x32 container)
+  - src/components/shared/auth-page.tsx:221 (login/register page)
+  - src/app/layout.tsx:38-40 (favicon, shortcut, apple touch icon metadata)
+- Backed up the old logo to logo.old.png.bak, then copied unilogo.png → /home/z/my-project/public/logo.png (MD5 verified: served file matches source 243076363a304ee4d338abd2d65f44e2).
+- Updated src/app/layout.tsx favicon `sizes` hint from "2400x2400" → "1024x1024" to match the new image's actual dimensions.
+- Cleaned up the backup file after verification.
+- Browser-verified all surfaces (Agent Browser, 1440x900, authenticated as Maria Santos):
+  - Landing page header: new logo rendering at 36x36, alt="PathOptima logo" ✓
+  - Landing page footer: new logo rendering at 32x32 ✓
+  - Dashboard sidebar: new logo rendering at 32x32 inside the aside brand block ✓
+  - Favicon: <link rel="icon" href="/logo.png" sizes="1024x1024"> ✓
+  - Served /logo.png HTTP 200, 510994 bytes — matches unilogo.png exactly.
+
+Stage Summary:
+- Single-file replacement approach: copying unilogo.png → public/logo.png updates all 5 reference surfaces at once (no code changes needed to the 4 component files, since they all reference /logo.png).
+- Only code change: src/app/layout.tsx favicon sizes hint updated 2400x2400 → 1024x1024 for accuracy.
+- File size reduced from 1.0MB (old tcu logo) to 510KB (new unilogo.png) — faster load.
+- All containers use `object-contain`, so the 1024x1024 square aspect ratio fits cleanly into the 32x32/36x36 circular/rounded containers.
+- Browser-verified on landing, dashboard sidebar, and favicon — all show the new university logo.

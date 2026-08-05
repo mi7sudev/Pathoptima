@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "PathOptima Team" }],
   icons: {
-    icon: [{ url: "/logo.png", type: "image/png", sizes: "2400x2400" }],
+    icon: [{ url: "/logo.png", type: "image/png", sizes: "1024x1024" }],
     shortcut: "/logo.png",
     apple: "/logo.png",
   },
