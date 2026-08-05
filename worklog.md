@@ -836,3 +836,40 @@ Stage Summary:
 - Explicitly NOT used: bouncy springs, hover-pop, scale-on-hover, rainbow gradients, glassmorphism — all of which the user rejected as "not premium."
 - All existing copy, classes, data arrays, navigation handlers, user-conditional CTAs, and the sticky-footer pattern preserved byte-for-byte.
 - Lint: 100% clean. Browser-verified: hero, stats, audiences, programs, tracks, process, about, footer all render and animate correctly with zero console/runtime errors.
+
+---
+Task ID: 9
+Agent: main
+Task: Make the "+ N more in this field" text under each program field on the homepage's Academic Programs catalog expandable — clicking it should reveal the full list of programs in that field.
+
+Work Log:
+- Read /home/z/my-project/worklog.md to confirm the approved landing-page design (university aesthetic, deep-red primary, serif font-display headings, scroll animations from Task ID 8).
+- Identified the root cause: the original FIELDS data only had a `sample` array of 3–4 programs per field and a separate `count` number. The "+ N more" was static italic text, not interactive.
+- Extracted the complete 99-program dataset from src/lib/ml/ched-data.ts (CHED_TRACK_ALIGNMENT). Confirmed exactly 99 unique program names by grep-counting keys (198 entries = 99 programs × 2, one in CHED_TRACK_ALIGNMENT and one in CHED_PROGRAM_INFO).
+- Categorized all 99 programs into 12 fields (10 original + 2 new: "Architecture & Design" and "Fine Arts & Information") so every program has a home without double-counting. Final counts: Engineering(17), Architecture & Design(2), Computing & IT(3), Natural Sciences(11), Health Sciences(11), Agriculture & Environment(6), Business & Management(15), Humanities & Social Sciences(18), Fine Arts & Information(5), Education(3), Maritime(1), Public Service(7) = 99 ✓.
+- Replaced the FIELDS data structure: removed `count` and `sample` fields, added a full `programs: string[]` array per field containing every real CHED-aligned program name.
+- Created an expandable `FieldCard` React component inside landing-page.tsx:
+  - Uses `useState` for expand/collapse toggle.
+  - Shows the first 4 programs (PREVIEW_COUNT=4) by default in a `<ul>`.
+  - Below the list, renders a `<button>` with "+ N more in this field" text and a `ChevronDown` icon when there are more than 4 programs.
+  - When clicked, uses framer-motion `AnimatePresence` + `motion.li` with `height: 0 → auto` and `opacity: 0 → 1` animation (0.5s, quintic ease `[0.16, 1, 0.3, 1]`) to smoothly reveal the remaining programs.
+  - The button text toggles to "Show less" and the chevron rotates 180° when expanded.
+  - `aria-expanded` attribute on the button for accessibility.
+  - Fields with ≤4 programs (Architecture & Design, Computing & IT, Maritime, Education) don't show the button at all.
+- Replaced the static catalog grid with `<FieldCard field={f.field} programs={f.programs} />` inside the existing `StaggerGroup`/`StaggerItem` scroll-animation wrapper — preserves the premium staggered reveal on scroll.
+- Added imports: `AnimatePresence` from framer-motion, `useState` from react, `ChevronDown` from lucide-react.
+- VERIFICATION with agent-browser:
+  - Opened http://localhost:3000/, scrolled to #programs section.
+  - Collapsed state: VLM confirmed 4 programs visible for Engineering (Aeronautical, Ceramic, Chemical, Civil) with a "+ 13 more in this field" button and chevron-down icon.
+  - Expanded state: clicked the button → DOM verified all 17 Engineering programs present and rendered (Aeronautical through Sanitary). Button text changed to "Show less" with `expanded=true`.
+  - Collapsed again: clicked "Show less" → button reverted to "+ 13 more in this field" with `expanded=false`.
+  - Confirmed other fields also show correct "+ N more" buttons: Architecture & Design(0, no button), Computing & IT(0, no button), Natural Sciences("+ 7 more"), Health Sciences("+ 7 more"), Agriculture & Environment("+ 2 more"), Business & Management("+ 11 more"), Humanities & Social Sciences("+ 14 more"), Fine Arts & Information("+ 1 more"), Education(0, no button), Maritime(0, no button), Public Service("+ 3 more").
+- `bun run lint` → exit 0, zero errors, zero warnings.
+- Dev log: clean compilation, all `GET / 200` responses, no runtime/hydration errors.
+
+Stage Summary:
+- Made the Academic Programs catalog fully expandable. Each field card now shows 4 programs by default with a "+ N more in this field" button that smoothly animates open (height + opacity) to reveal the complete program list, and a "Show less" button to collapse back. The chevron icon rotates 180° on toggle.
+- Replaced the old partial sample arrays with the COMPLETE 99-program dataset sourced from ched-data.ts. Every program name is a real CHED-aligned degree program. The catalog now has 12 fields (added "Architecture & Design" and "Fine Arts & Information" to give every program a proper home without double-counting).
+- Files changed: src/components/shared/landing-page.tsx only. Added imports (AnimatePresence, useState, ChevronDown), replaced FIELDS data structure (sample→programs array with all 99 programs), added FieldCard component (~70 lines), updated the catalog grid to render FieldCard.
+- All existing scroll animations, copy, navigation handlers, and the rest of the landing page preserved unchanged.
+- Lint: 100% clean. Browser-verified: expand/collapse works for all fields, all 99 programs render correctly.

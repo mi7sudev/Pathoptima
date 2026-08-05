@@ -1,6 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
 import {
   ArrowRight,
   GraduationCap,
@@ -11,6 +12,7 @@ import {
   LineChart,
   BookOpen,
   Mail,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouterStore } from "@/lib/stores/router-store";
@@ -29,21 +31,174 @@ import {
 
 type FieldGroup = {
   field: string;
-  count: number;
-  sample: string[];
+  programs: string[];
 };
 
+/**
+ * Complete catalog of 99 CHED-aligned degree programs, grouped by field.
+ * Sourced from src/lib/ml/ched-data.ts (CHED_TRACK_ALIGNMENT).
+ * Each program maps to one or more SHS tracks under the CHED framework.
+ */
 const FIELDS: FieldGroup[] = [
-  { field: "Engineering", count: 17, sample: ["BS Civil Engineering", "BS Mechanical Engineering", "BS Electrical Engineering", "BS Chemical Engineering"] },
-  { field: "Computing & IT", count: 3, sample: ["BS Computer Science", "BS Information Systems", "BS Information Technology"] },
-  { field: "Natural Sciences", count: 11, sample: ["BS Biology", "BS Chemistry", "BS Physics", "BS Mathematics"] },
-  { field: "Health Sciences", count: 11, sample: ["BS Nursing", "BS Pharmacy", "BS Medical Technology", "BS Physical Therapy"] },
-  { field: "Agriculture & Environment", count: 6, sample: ["BS Agriculture", "BS Forestry", "BS Environmental Science"] },
-  { field: "Business & Management", count: 15, sample: ["BS Accountancy", "BS Business Administration", "BS Marketing", "BS Hospitality Management"] },
-  { field: "Humanities & Social Sciences", count: 18, sample: ["AB Communication", "AB Political Science", "AB Psychology", "AB English"] },
-  { field: "Education", count: 3, sample: ["BSEd Secondary Education", "BECd Elementary Education", "BPEd Physical Education"] },
-  { field: "Maritime", count: 2, sample: ["BS Marine Transportation", "BS Marine Engineering"] },
-  { field: "Public Service", count: 5, sample: ["BS Criminology", "BS Social Work", "BS Public Administration"] },
+  {
+    field: "Engineering",
+    programs: [
+      "BS Aeronautical Engineering",
+      "BS Ceramic Engineering",
+      "BS Chemical Engineering",
+      "BS Civil Engineering",
+      "BS Computer Engineering",
+      "BS Electrical Engineering",
+      "BS Electronics and Communications Engineering",
+      "BS Geodetic Engineering",
+      "BS Geological Engineering",
+      "BS Industrial Engineering",
+      "BS Marine Engineering",
+      "BS Materials Engineering",
+      "BS Mechanical Engineering",
+      "BS Metallurgical Engineering",
+      "BS Mining Engineering",
+      "BS Petroleum Engineering",
+      "BS Sanitary Engineering",
+    ],
+  },
+  {
+    field: "Architecture & Design",
+    programs: [
+      "BS Architecture",
+      "BS Interior Design",
+    ],
+  },
+  {
+    field: "Computing & IT",
+    programs: [
+      "BS Computer Science",
+      "BS Information Systems",
+      "BS Information Technology",
+    ],
+  },
+  {
+    field: "Natural Sciences",
+    programs: [
+      "BS Applied Mathematics",
+      "BS Applied Physics",
+      "BS Biology",
+      "BS Chemistry",
+      "BS Environmental Science",
+      "BS Forensic Science",
+      "BS Geology",
+      "BS Mathematics",
+      "BS Molecular Biology",
+      "BS Physics",
+      "BS Statistics",
+    ],
+  },
+  {
+    field: "Health Sciences",
+    programs: [
+      "BS Medical Technology",
+      "BS Midwifery",
+      "BS Nursing",
+      "BS Nutrition and Dietetics",
+      "BS Occupational Therapy",
+      "BS Pharmacy",
+      "BS Physical Therapy",
+      "BS Radiologic Technology",
+      "BS Respiratory Therapy",
+      "BS Speech-Language Pathology",
+      "BS Sports Science",
+    ],
+  },
+  {
+    field: "Agriculture & Environment",
+    programs: [
+      "BS Agriculture",
+      "BS Agribusiness",
+      "BS Agroforestry",
+      "BS Fisheries",
+      "BS Food Technology",
+      "BS Forestry",
+    ],
+  },
+  {
+    field: "Business & Management",
+    programs: [
+      "BS Accountancy",
+      "BS Accounting Technology",
+      "BS Business Administration",
+      "BS Business Administration Major in Business Economics",
+      "BS Business Administration Major in Financial Management",
+      "BS Business Administration Major in Human Resource Development",
+      "BS Business Administration Major in Marketing Management",
+      "BS Business Administration Major in Operations Management",
+      "BS Customs Administration",
+      "BS Economics",
+      "BS Entrepreneurship",
+      "BS Hotel and Restaurant Management",
+      "BS Office Administration",
+      "BS Real Estate Management",
+      "BS Tourism Management",
+    ],
+  },
+  {
+    field: "Humanities & Social Sciences",
+    programs: [
+      "AB Anthropology",
+      "AB Broadcasting",
+      "AB Communication",
+      "AB Economics",
+      "AB English",
+      "AB Filipino",
+      "AB History",
+      "AB Islamic Studies",
+      "AB Journalism",
+      "AB Linguistics",
+      "AB Literature",
+      "AB Mass Communication",
+      "AB Philosophy",
+      "AB Political Science",
+      "AB Psychology",
+      "AB Sociology",
+      "BS Development Communication",
+      "BS Psychology",
+    ],
+  },
+  {
+    field: "Fine Arts & Information",
+    programs: [
+      "Bachelor of Fine Arts Major in Industrial Design",
+      "Bachelor of Fine Arts Major in Painting",
+      "Bachelor of Fine Arts Major in Sculpture",
+      "Bachelor of Fine Arts Major in Visual Communication",
+      "Bachelor of Library and Information Science",
+    ],
+  },
+  {
+    field: "Education",
+    programs: [
+      "Bachelor in Elementary Education",
+      "Bachelor in Secondary Education",
+      "Bachelor of Physical Education",
+    ],
+  },
+  {
+    field: "Maritime",
+    programs: [
+      "BS Marine Transportation",
+    ],
+  },
+  {
+    field: "Public Service",
+    programs: [
+      "BS Community Development",
+      "BS Criminology",
+      "BS Foreign Service",
+      "BS International Studies",
+      "BS Public Safety",
+      "BS Social Work",
+      "Bachelor of Public Administration",
+    ],
+  },
 ];
 
 const TRACKS = [
@@ -113,6 +268,86 @@ const PROCESS_STEPS = [
     desc: "Inspect suggested programs, decision paths, and career outcomes, then download a printable recommendation report.",
   },
 ];
+
+/** Number of programs shown before the "+ N more" expand toggle. */
+const PREVIEW_COUNT = 4;
+
+/**
+ * Expandable field card — shows the first `PREVIEW_COUNT` programs by default.
+ * Clicking "+ N more" reveals the full list with a smooth height animation.
+ */
+function FieldCard({ field, programs }: { field: string; programs: string[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const count = programs.length;
+  const preview = programs.slice(0, PREVIEW_COUNT);
+  const remaining = count - preview.length;
+  const hasMore = remaining > 0;
+
+  return (
+    <div className="border-t border-border pt-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="font-display text-lg font-semibold text-foreground">
+          {field}
+        </h3>
+        <span className="font-display text-sm font-semibold text-primary">
+          {count}
+        </span>
+      </div>
+      <ul className="mt-3 space-y-1.5">
+        {preview.map((p) => (
+          <li
+            key={p}
+            className="text-sm leading-relaxed text-muted-foreground"
+          >
+            {p}
+          </li>
+        ))}
+        <AnimatePresence initial={false}>
+          {expanded && (
+            <motion.li
+              key="expanded"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden"
+            >
+              <ul className="space-y-1.5">
+                {programs.slice(PREVIEW_COUNT).map((p) => (
+                  <li
+                    key={p}
+                    className="text-sm leading-relaxed text-muted-foreground"
+                  >
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            </motion.li>
+          )}
+        </AnimatePresence>
+      </ul>
+      {hasMore && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-primary transition-colors hover:text-primary/80"
+          aria-expanded={expanded}
+        >
+          {expanded ? (
+            <>Show less</>
+          ) : (
+            <>+ {remaining} more in this field</>
+          )}
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform duration-300 ${
+              expanded ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function LandingPage() {
   const navigate = useRouterStore((s) => s.navigate);
@@ -325,30 +560,8 @@ export function LandingPage() {
               className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-3"
             >
               {FIELDS.map((f) => (
-                <StaggerItem key={f.field} as="div" className="border-t border-border pt-5">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="font-display text-lg font-semibold text-foreground">
-                      {f.field}
-                    </h3>
-                    <span className="font-display text-sm font-semibold text-primary">
-                      {f.count}
-                    </span>
-                  </div>
-                  <ul className="mt-3 space-y-1.5">
-                    {f.sample.map((p) => (
-                      <li
-                        key={p}
-                        className="text-sm leading-relaxed text-muted-foreground"
-                      >
-                        {p}
-                      </li>
-                    ))}
-                    {f.count > f.sample.length && (
-                      <li className="pt-1 text-xs italic text-muted-foreground/80">
-                        + {f.count - f.sample.length} more in this field
-                      </li>
-                    )}
-                  </ul>
+                <StaggerItem key={f.field} as="div">
+                  <FieldCard field={f.field} programs={f.programs} />
                 </StaggerItem>
               ))}
             </StaggerGroup>
