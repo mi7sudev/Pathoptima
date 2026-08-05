@@ -1201,3 +1201,34 @@ Stage Summary:
 - File size reduced from 1.0MB (old tcu logo) to 510KB (new unilogo.png) — faster load.
 - All containers use `object-contain`, so the 1024x1024 square aspect ratio fits cleanly into the 32x32/36x36 circular/rounded containers.
 - Browser-verified on landing, dashboard sidebar, and favicon — all show the new university logo.
+
+---
+Task ID: 16
+Agent: main
+Task: Make the system logo larger across all surfaces — user feedback that the new unilogo.png renders too small.
+
+Work Log:
+- Reviewed all 4 logo surfaces and their container sizes:
+  - src/components/shared/site-header.tsx (landing header): h-9 w-9 (36px)
+  - src/components/shared/landing-page.tsx (landing footer): h-8 w-8 (32px)
+  - src/components/shared/dashboard-shell.tsx (sidebar): img h-8 w-8 (32px) inside w-9 h-9 (36px) white container
+  - src/components/shared/auth-page.tsx (login/register): h-9 w-9 (36px)
+- Scaled each up to better fit a university seal-style logo:
+  - Landing header: 36px → 48px (h-12 w-12)
+  - Landing footer: 32px → 44px (h-11 w-11)
+  - Dashboard sidebar: container 36px → 48px (w-12 h-12), image 32px → 44px (h-11 w-11)
+  - Auth page: 36px → 48px (h-12 w-12)
+- Updated both the Tailwind classes and the width/height attributes on each <img> for consistency.
+- Fixed a transient indentation glitch in auth-page.tsx after the MultiEdit.
+- Lint: clean (no errors).
+- Browser-verified all 4 surfaces via Agent Browser eval:
+  - Landing header: 48x48 ✓
+  - Landing footer: 44x44 ✓
+  - Dashboard sidebar: 44x44 image inside 48x48 container ✓
+  - Auth/login page: 48x48 ✓
+
+Stage Summary:
+- 4 files edited: site-header.tsx, landing-page.tsx, dashboard-shell.tsx, auth-page.tsx.
+- Logo sizes increased ~33-37% across all surfaces (36→48px on headers/auth, 32→44px on footer/sidebar).
+- Containers use object-contain, so the 1024x1024 unilogo.png scales cleanly into the larger boxes without distortion.
+- Browser-verified each surface renders at the new larger size. Lint clean.

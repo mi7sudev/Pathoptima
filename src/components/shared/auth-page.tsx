@@ -220,9 +220,9 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               <img
                 src="/logo.png"
                 alt="PathOptima logo"
-                width={36}
-                height={36}
-                className="h-9 w-9 rounded-md object-contain"
+                width={48}
+                height={48}
+                className="h-12 w-12 rounded-md object-contain"
               />
               <span className="font-display text-xl font-semibold tracking-tight text-foreground">
                 PathOptima

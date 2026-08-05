@@ -838,9 +838,9 @@ export function LandingPage() {
                 <img
                   src="/logo.png"
                   alt="PathOptima logo"
-                  width={32}
-                  height={32}
-                  className="h-8 w-8 rounded-md object-contain"
+                  width={44}
+                  height={44}
+                  className="h-11 w-11 rounded-md object-contain"
                 />
                 <span className="font-display text-xl font-semibold text-foreground">
                   PathOptima

@@ -35,8 +35,8 @@ function SidebarBrand({ isAdmin, onHome }: { isAdmin: boolean; onHome: () => voi
       className="flex items-center gap-2.5 w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary/40"
       aria-label="PathOptima — home"
     >
-      <div className="w-9 h-9 rounded-md bg-white border border-border flex items-center justify-center overflow-hidden shrink-0">
-        <img src="/logo.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
+      <div className="w-12 h-12 rounded-md bg-white border border-border flex items-center justify-center overflow-hidden shrink-0">
+        <img src="/logo.png" alt="" width={44} height={44} className="h-11 w-11 object-contain" />
       </div>
       <div className="leading-none text-left">
         <span className="font-display font-semibold text-[1.05rem] text-foreground tracking-tight block">
