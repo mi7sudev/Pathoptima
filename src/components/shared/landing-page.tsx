@@ -1,8 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
 import {
   ArrowRight,
+  ChevronDown,
   GraduationCap,
   Compass,
   Building2,
@@ -13,12 +15,6 @@ import {
   Mail,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from "@/components/ui/accordion";
 import { useRouterStore } from "@/lib/stores/router-store";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { SiteHeader } from "@/components/shared/site-header";
@@ -273,64 +269,83 @@ const PROCESS_STEPS = [
   },
 ];
 
+/** Number of programs shown before the "+ N more" expand toggle. */
+const PREVIEW_COUNT = 4;
+
 /**
- * Expandable field card built on the shadcn Accordion (Radix primitive).
- *
- * Why shadcn Accordion over a hand-rolled toggle:
- *  - Full keyboard navigation (Tab to focus, Enter/Space to toggle, Arrow
- *    Up/Down to move between field cards, Home/End for first/last).
- *  - Correct ARIA wiring out of the box (aria-controls, aria-labelledby,
- *    role="region" on content, automatic aria-expanded on trigger).
- *  - Built-in height animation via tw-animate-css (accordion-down/up
- *    keyframes driven by --radix-accordion-content-height).
- *  - type="multiple" so several fields can stay open at once.
- *
- * Structure: the field name + count row IS the AccordionTrigger (whole
- * row clickable, chevron rotates on open). All programs live inside the
- * AccordionContent. This matches the pattern used by university course
- * catalogs (Cambridge, Yale) — collapsed shows the category summary,
- * expanded reveals the full program list.
+ * Expandable field card — shows the first `PREVIEW_COUNT` programs by default.
+ * Clicking "+ N more" reveals the full list with a smooth height animation.
  */
-function FieldCard({
-  field,
-  programs,
-  id,
-}: {
-  field: string;
-  programs: string[];
-  id: string;
-}) {
+function FieldCard({ field, programs }: { field: string; programs: string[] }) {
+  const [expanded, setExpanded] = useState(false);
   const count = programs.length;
+  const preview = programs.slice(0, PREVIEW_COUNT);
+  const remaining = count - preview.length;
+  const hasMore = remaining > 0;
+
   return (
-    <AccordionItem
-      value={id}
-      className="field-card border-b-0"
-    >
-      <div className="border-t border-border pt-0">
-        <AccordionTrigger className="field-card-trigger flex items-baseline justify-between gap-3 py-4 text-left hover:no-underline">
-          <h3 className="font-display text-lg font-semibold text-foreground">
-            {field}
-          </h3>
-          <span className="flex items-baseline gap-2">
-            <span className="font-display text-sm font-semibold text-primary">
-              {count}
-            </span>
-          </span>
-        </AccordionTrigger>
-        <AccordionContent className="pb-1 pt-0">
-          <ul className="space-y-1.5">
-            {programs.map((p) => (
-              <li
-                key={p}
-                className="text-sm leading-relaxed text-muted-foreground"
-              >
-                {p}
-              </li>
-            ))}
-          </ul>
-        </AccordionContent>
+    <div className="border-t border-border pt-5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="font-display text-lg font-semibold text-foreground">
+          {field}
+        </h3>
+        <span className="font-display text-sm font-semibold text-primary">
+          {count}
+        </span>
       </div>
-    </AccordionItem>
+      <ul className="mt-3 space-y-1.5">
+        {preview.map((p) => (
+          <li
+            key={p}
+            className="text-sm leading-relaxed text-muted-foreground"
+          >
+            {p}
+          </li>
+        ))}
+        <AnimatePresence initial={false}>
+          {expanded && (
+            <motion.li
+              key="expanded"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className="overflow-hidden"
+            >
+              <ul className="space-y-1.5">
+                {programs.slice(PREVIEW_COUNT).map((p) => (
+                  <li
+                    key={p}
+                    className="text-sm leading-relaxed text-muted-foreground"
+                  >
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            </motion.li>
+          )}
+        </AnimatePresence>
+      </ul>
+      {hasMore && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-primary transition-colors hover:text-primary/80"
+          aria-expanded={expanded}
+        >
+          {expanded ? (
+            <>Show less</>
+          ) : (
+            <>+ {remaining} more in this field</>
+          )}
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform duration-300 ${
+              expanded ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -544,18 +559,9 @@ export function LandingPage() {
               delay={0.05}
               className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-3"
             >
-              {FIELDS.map((f, i) => (
+              {FIELDS.map((f) => (
                 <StaggerItem key={f.field} as="div">
-                  <Accordion
-                    type="multiple"
-                    className="w-full"
-                  >
-                    <FieldCard
-                      field={f.field}
-                      programs={f.programs}
-                      id={`field-${i}`}
-                    />
-                  </Accordion>
+                  <FieldCard field={f.field} programs={f.programs} />
                 </StaggerItem>
               ))}
             </StaggerGroup>

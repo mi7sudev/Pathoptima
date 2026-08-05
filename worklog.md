@@ -980,3 +980,29 @@ Stage Summary:
 - Eliminated all banned classes: gradient-bg, glass-strong, glass, card-shadow-lg, rounded-2xl gradient-primary icon tile. Replaced with university-hero, bg-card border-border, icon tiles with bg-[#FFFAF3]/12, plain rounded-md.
 - All functionality preserved: apiFetch, setAuth, toast, navigate (role-based), fillDemo, loading state, form state, validation, isRegister conditional rendering.
 - Files changed: src/components/shared/auth-page.tsx only (full rewrite, ~330 lines). Lint: 100% clean. Browser-verified: desktop split-screen + mobile collapsed + form submission all working. The only failure is a pre-existing SQLite readonly database issue on the backend.
+
+---
+Task ID: 11
+Agent: main (Z.ai Code)
+Task: Restore the previous 6d7e7fa version of the Academic Programs catalog section — each field card shows a 4-program preview with a "+ N more in this field" expand button (instead of the shadcn Accordion where the whole row expanded to reveal all programs at once).
+
+Work Log:
+- Read /home/z/my-project/worklog.md to confirm the prior approved implementation (Task ID 9) and the later shadcn Accordion rewrite (Task ID 10).
+- Inspected git history: commit 6d7e7fa is the version the user wants restored for this section.
+- Extracted the 6d7e7fa FieldCard implementation: PREVIEW_COUNT=4, useState(expanded), AnimatePresence height/opacity transition with ease [0.16,1,0.3,1], "+ N more in this field" button with ChevronDown that rotates 180°, "Show less" label when expanded, aria-expanded wired on the button.
+- Compared with the current shadcn Accordion version (whole row = AccordionTrigger, all programs inside AccordionContent, no preview).
+- Made 3 edits to src/components/shared/landing-page.tsx:
+  1. Imports: removed `Accordion/AccordionItem/AccordionTrigger/AccordionContent` from @/components/ui/accordion; added `AnimatePresence` to framer-motion import; added `useState` from react; added `ChevronDown` to lucide-react imports.
+  2. Replaced the shadcn Accordion-based FieldCard with the 6d7e7fa version: PREVIEW_COUNT constant + custom FieldCard with useState + AnimatePresence + "+ N more in this field" / "Show less" button. Same premium ease curve [0.16,1,0.3,1] and 0.5s duration as the rest of the scroll-anim system.
+  3. Catalog grid: removed the `<Accordion type="multiple">` wrapper around each FieldCard; each StaggerItem now wraps `<FieldCard field={f.field} programs={f.programs} />` directly (the 6d7e7fa call signature — no `id` prop).
+- Ran `bun run lint` → 100% clean (no errors, no warnings).
+- Verified via Agent Browser:
+  - Navigated to http://localhost:3000/, scrolled to #programs.
+  - Snapshot confirmed all 12 field headings render with correct counts and the expand buttons show correct "N more" labels: Engineering (+13), Natural Sciences (+7), Health Sciences (+7), Agriculture (+2), Business (+11), Humanities (+14), Fine Arts (+1), Public Service (+3). Fields with ≤4 programs (Architecture=2, Computing=3, Education=3, Maritime=1) correctly show NO button.
+  - Clicked the Engineering "+ 13 more in this field" button → aria-expanded flipped to "true", button text changed to "Show less", all 17 Engineering programs became visible (4 preview + 13 expanded = 17, plus the wrapper li = 18 DOM nodes). Other buttons stayed collapsed.
+  - Full-page screenshot taken to confirm the premium university aesthetic (deep-red primary, cream surface, serif font-display headings, hairline rules, eyebrow label) is fully preserved.
+
+Stage Summary:
+- Restored the Task ID 9 (commit 6d7e7fa) FieldCard pattern: 4-program preview + "+ N more in this field" expandable button with framer-motion AnimatePresence height/opacity animation. Reverted the Task ID 10 shadcn Accordion rewrite for this section only.
+- Files changed: src/components/shared/landing-page.tsx only. Lint clean. Browser-verified (counts correct, toggle works, aria-expanded wired, aesthetic preserved).
+- Note: the shadcn Accordion component itself (src/components/ui/accordion.tsx) is still installed and available for future use elsewhere — it is simply no longer imported by landing-page.tsx.
