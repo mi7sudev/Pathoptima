@@ -3,11 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
-  Landmark, FileCheck, Layers, Clock, Map, ShieldCheck, Compass, BookOpen,
-  CheckCircle2, XCircle, Info, ScrollText, Award, Search, ChevronDown, Cpu,
-  GitBranch, Scale,
+  Landmark, FileCheck, ShieldCheck, Compass, ScrollText, Award, Scale,
+  CheckCircle2, XCircle, Info, Search, ChevronDown,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -43,6 +41,69 @@ type RecWithChed = {
     generalGuidelines: string[];
   };
 };
+
+// ---------------------------------------------------------------------------
+// Methodology & CHED citations — bibliography rows (institutional icons only)
+// ---------------------------------------------------------------------------
+const METHODOLOGY_ROWS: {
+  icon: typeof Compass;
+  title: string;
+  weight: string;
+  body: string;
+  cite: string;
+}[] = [
+  {
+    icon: Compass,
+    title: "Track Alignment Score",
+    weight: "30% of final confidence",
+    body:
+      "Determines whether the student's SHS track/strand is recognized by CHED as aligned with the program. Direct match = 100%, strand-level/partial match = 65%, no alignment = 30%.",
+    cite:
+      "DepEd Order No. 36, s. 2016 (SHS tracks & strands) + CHED per-program admission guidelines in each program's CMO.",
+  },
+  {
+    icon: FileCheck,
+    title: "Subject Compliance Check",
+    weight: "Adjusts final confidence ±5%",
+    body:
+      "For each CHED-related subject, the student's grade is checked against a benchmark of ≥ 80 (typical CHED-aligned admission expectation). Each met subject boosts the score; each unmet subject lowers it.",
+    cite:
+      "Program-specific CMOs (e.g. CMO No. 25, s. 2015 for BSCS) define related subjects; benchmark derived from typical HEI admission standards under CHED PSGs.",
+  },
+  {
+    icon: Scale,
+    title: "PQF Level Confirmation",
+    weight: "Pass/fail floor",
+    body:
+      "Confirms the recommended program is a CHED-recognized baccalaureate at Philippine Qualifications Framework Level 6. Programs not at Level 6 are flagged, not scored.",
+    cite:
+      "CMO No. 23, s. 2016 — Policies and Standards for the Philippine Qualifications Framework (PQF).",
+  },
+  {
+    icon: ScrollText,
+    title: "ML Decision Tree (Personalization Layer)",
+    weight: "70% of final confidence",
+    body:
+      "A decision-tree model trained on SHS academic records maps a student's subject strengths to programs. This layer is PathOptima's own — CHED does not prescribe a matching model. It is blended with the CHED track-alignment score to produce the final confidence.",
+    cite:
+      "Not CHED-derived. Trained on PathOptima's dataset; weights and splits are auditable in the Prediction Model page.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Final Confidence Blend",
+    weight: "Output",
+    body:
+      "Final confidence = (ML confidence × 0.70) + (CHED track alignment × 0.30), then nudged ±5% by subject compliance. This weighting is a PathOptima design decision favoring personalization while keeping CHED alignment meaningful.",
+    cite:
+      "PathOptima design — documented in src/lib/ml/service.ts. Weighting can be tuned by administrators.",
+  },
+];
+
+function statusClass(status: string): string {
+  if (status === "Fully Compliant" || status === "Aligned") return "status-success";
+  if (status === "Partially Compliant" || status === "Adjacent") return "status-warning";
+  return "status-danger";
+}
 
 export function StudentChedCompliance() {
   const user = useAuthStore((s) => s.user);
@@ -111,440 +172,668 @@ export function StudentChedCompliance() {
   }, [studentTrack, allPrograms]);
 
   if (loading) {
-    return <div className="h-64 animate-pulse bg-muted/30 rounded-xl" />;
+    return (
+      <div className="space-y-6">
+        <div className="h-24 rounded-lg bg-card border border-border animate-pulse" />
+        <div className="h-80 rounded-lg bg-card border border-border animate-pulse" />
+      </div>
+    );
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-      {/* Hero — what CHED compliance means */}
-      <Card className="glass-strong border-border hero-shadow overflow-hidden">
-        <CardContent className="p-6 sm:p-8">
-          <div className="flex flex-col md:flex-row md:items-start gap-5">
-            <div className="icon-tile h-12 w-12 shrink-0">
-              <Landmark className="h-6 w-6" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <span className="eyebrow-strong mb-1.5 inline-block">CHED Alignment</span>
-              <h2 className="font-display text-2xl sm:text-[1.75rem] font-semibold tracking-tight mb-2">
-                Commission on Higher Education Compliance
-              </h2>
-              <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
-                PathOptima aligns every recommendation with Philippine CHED Memorandum Orders (CMOs)
-                and the Philippine Qualifications Framework (PQF). This page shows how your SHS track
-                and grades map to CHED-recognized programs, governing policies, and admission requirements.
-              </p>
-              <div className="flex flex-wrap gap-2 mt-3">
-                {["CMO No. 23, s. 2016 (PQF)", "CMO No. 46, s. 2012 (OBE)", "CMO No. 20, s. 2013 (GEC)", "DepEd DO No. 36, s. 2016 (SHS)"].map((ref) => (
-                  <Badge key={ref} variant="outline" className="status-neutral text-[0.6875rem] font-normal">
-                    <FileCheck className="w-3 h-3 mr-1" /> {ref}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-8"
+    >
+      {/* Page header */}
+      <section aria-label="CHED Compliance page header">
+        <span className="eyebrow">CHED</span>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground mt-1">
+          CHED Compliance
+        </h2>
+        <p className="text-sm text-muted-foreground mt-2 max-w-3xl leading-relaxed">
+          PathOptima aligns every recommendation with Philippine Commission on Higher Education
+          Memorandum Orders (CMOs) and the Philippine Qualifications Framework (PQF). Review how your
+          SHS track and grades map to CHED-recognized programs, governing policies, and admission
+          requirements.
+        </p>
+        <div className="flex flex-wrap gap-2 mt-3">
+          {[
+            "CMO No. 23, s. 2016 (PQF)",
+            "CMO No. 46, s. 2012 (OBE)",
+            "CMO No. 20, s. 2013 (GEC)",
+            "DepEd DO No. 36, s. 2016 (SHS)",
+          ].map((ref) => (
+            <Badge
+              key={ref}
+              variant="outline"
+              className="status-neutral text-[0.6875rem] font-normal"
+            >
+              <FileCheck className="w-3 h-3 mr-1" /> {ref}
+            </Badge>
+          ))}
+        </div>
+        <div className="hairline mt-5" />
+      </section>
 
-      {/* Personalized compliance summary */}
+      {/* Personalized compliance summary — definition list / key-value table */}
       {latestWithChed?.ched ? (
-        <Card className="glass border-border card-shadow">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2 flex-wrap">
-              <Compass className="w-4 h-4 text-primary" /> Your CHED Compliance Summary
+        <section aria-label="Personalized CHED compliance summary">
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="px-5 py-4 border-b border-border flex items-start justify-between gap-3 flex-wrap">
+              <div className="min-w-0">
+                <span className="eyebrow">Personalized Summary</span>
+                <h3 className="font-display text-base font-semibold text-foreground mt-0.5">
+                  Your CHED Compliance Summary
+                </h3>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Based on your most recent recommendation:{" "}
+                  <span className="font-medium text-foreground">
+                    {latestWithChed.recommendedProgram}
+                  </span>
+                  {studentTrack && (
+                    <>
+                      {" "}· Track:{" "}
+                      <span className="font-medium text-foreground">{studentTrack}</span>
+                    </>
+                  )}
+                </p>
+              </div>
               <Badge
-                className={
-                  latestWithChed.ched.complianceStatus === "Fully Compliant"
-                    ? "status-success text-xs"
-                    : latestWithChed.ched.complianceStatus === "Partially Compliant"
-                    ? "status-warning text-xs"
-                    : "status-danger text-xs"
-                }
+                className={`${statusClass(latestWithChed.ched.complianceStatus)} text-xs shrink-0`}
               >
                 {latestWithChed.ched.complianceStatus} · {latestWithChed.ched.overallCompliance}%
               </Badge>
-            </CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">
-              Based on your most recent recommendation: <span className="font-medium text-foreground">{latestWithChed.recommendedProgram}</span>
-              {studentTrack && <> · Track: <span className="font-medium text-foreground">{studentTrack}</span></>}
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            {/* Overall compliance ring + track alignment */}
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-lg border border-border bg-secondary/60">
-                <div className="eyebrow flex items-center gap-1.5 mb-2"><ShieldCheck className="w-3 h-3" /> Overall CHED Compliance</div>
-                <div className="flex items-baseline gap-2">
-                  <span className="stat-value text-3xl">{latestWithChed.ched.overallCompliance}%</span>
-                  <span className="text-xs text-muted-foreground">{latestWithChed.ched.complianceStatus}</span>
+            </div>
+
+            <dl className="divide-y divide-border">
+              <SummaryRow icon={ScrollText} label="CMO Reference">
+                <div className="text-sm text-foreground">{latestWithChed.ched.cmo}</div>
+                <div className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                  {latestWithChed.ched.cmoTitle}
                 </div>
-                <Progress value={latestWithChed.ched.overallCompliance} className="h-1.5 mt-2.5" />
-              </div>
-              <div className="p-4 rounded-lg border border-border bg-secondary/60">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="eyebrow flex items-center gap-1.5"><Compass className="w-3 h-3" /> Track Alignment</span>
+              </SummaryRow>
+              <SummaryRow icon={Scale} label="PQF Level">
+                <span className="font-display font-semibold text-foreground">
+                  Level {latestWithChed.ched.pqfLevel}
+                </span>
+              </SummaryRow>
+              <SummaryRow icon={ScrollText} label="Program Duration">
+                <span className="text-sm text-foreground">{latestWithChed.ched.duration}</span>
+              </SummaryRow>
+              <SummaryRow icon={Compass} label="Aligned SHS Tracks">
+                <div className="flex flex-wrap gap-1">
+                  {latestWithChed.ched.alignedTracks.map((t) => (
+                    <Badge
+                      key={t}
+                      variant="outline"
+                      className="status-neutral text-[0.625rem] font-normal"
+                    >
+                      {t}
+                    </Badge>
+                  ))}
+                </div>
+              </SummaryRow>
+              <SummaryRow icon={Compass} label="Track Alignment">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="stat-value text-2xl">
+                    {latestWithChed.ched.trackAlignment.score}%
+                  </span>
                   <Badge
-                    className={
-                      latestWithChed.ched.trackAlignment.status === "Aligned"
-                        ? "status-success text-xs"
-                        : latestWithChed.ched.trackAlignment.status === "Adjacent"
-                        ? "status-warning text-xs"
-                        : "status-danger text-xs"
-                    }
+                    className={`${statusClass(latestWithChed.ched.trackAlignment.status)} text-xs`}
                   >
                     {latestWithChed.ched.trackAlignment.status}
                   </Badge>
                 </div>
-                <div className="flex items-baseline gap-2">
-                  <span className="stat-value text-3xl">{latestWithChed.ched.trackAlignment.score}%</span>
+              </SummaryRow>
+              <SummaryRow icon={FileCheck} label="Subject Compliance">
+                {(() => {
+                  const total = latestWithChed.ched.subjectCompliance.length;
+                  const met = latestWithChed.ched.subjectCompliance.filter((s) => s.met).length;
+                  const pct = total > 0 ? Math.round((met / total) * 100) : 0;
+                  return (
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <span className="stat-value text-2xl">{pct}%</span>
+                      <span className="text-xs text-muted-foreground">
+                        {met} of {total} related subjects met
+                      </span>
+                    </div>
+                  );
+                })()}
+              </SummaryRow>
+              <SummaryRow icon={ShieldCheck} label="Overall CHED Compliance">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="stat-value text-3xl">
+                    {latestWithChed.ched.overallCompliance}%
+                  </span>
+                  <Progress
+                    value={latestWithChed.ched.overallCompliance}
+                    className="h-1.5 flex-1 min-w-[8rem] max-w-[16rem]"
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    {latestWithChed.ched.complianceStatus}
+                  </span>
                 </div>
-                <Progress value={latestWithChed.ched.trackAlignment.score} className="h-1.5 mt-2.5" />
+              </SummaryRow>
+            </dl>
+
+            {/* Subject compliance sub-table */}
+            <div className="px-5 py-4 border-t border-border">
+              <div className="eyebrow mb-2 flex items-center gap-1.5">
+                <FileCheck className="w-3 h-3" /> CHED-Related Subjects
+                <span className="text-muted-foreground/70 normal-case font-normal">
+                  (benchmark ≥ 80)
+                </span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm min-w-[28rem]">
+                  <thead>
+                    <tr className="border-b border-border text-left">
+                      <th
+                        scope="col"
+                        className="py-1.5 pr-3 font-medium text-xs uppercase tracking-wide text-muted-foreground"
+                      >
+                        Subject
+                      </th>
+                      <th
+                        scope="col"
+                        className="py-1.5 px-3 font-medium text-xs uppercase tracking-wide text-muted-foreground text-right"
+                      >
+                        Grade
+                      </th>
+                      <th
+                        scope="col"
+                        className="py-1.5 pl-3 font-medium text-xs uppercase tracking-wide text-muted-foreground text-right"
+                      >
+                        Status
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/60">
+                    {latestWithChed.ched.subjectCompliance.map((s, i) => (
+                      <tr key={i}>
+                        <td className="py-1.5 pr-3 text-foreground">{s.subject}</td>
+                        <td className="py-1.5 px-3 text-right text-muted-foreground">
+                          {s.grade > 0 ? (
+                            <span className="font-display font-semibold text-foreground">
+                              {s.grade}
+                            </span>
+                          ) : (
+                            "Not taken"
+                          )}
+                        </td>
+                        <td className="py-1.5 pl-3 text-right">
+                          {s.met ? (
+                            <span className="inline-flex items-center gap-1 status-success rounded px-1.5 py-0.5 text-[0.625rem] font-semibold">
+                              <CheckCircle2 className="w-3 h-3" /> Met
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 status-danger rounded px-1.5 py-0.5 text-[0.625rem] font-semibold">
+                              <XCircle className="w-3 h-3" /> Not Met
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
 
-            {/* Subject compliance */}
-            <div>
-              <div className="text-sm font-medium mb-2 flex items-center gap-1.5">
-                <BookOpen className="w-4 h-4 text-muted-foreground" /> CHED-Related Subject Compliance
-                <span className="text-xs text-muted-foreground font-normal">(benchmark ≥ 80)</span>
-              </div>
-              <div className="grid sm:grid-cols-2 gap-2">
-                {latestWithChed.ched.subjectCompliance.map((s, i) => (
-                  <div key={i} className="flex items-center justify-between p-2.5 rounded-lg border border-border bg-card text-sm">
-                    <span className="font-medium">{s.subject}</span>
-                    <span className="flex items-center gap-2">
-                      <span className="text-xs text-muted-foreground">{s.grade > 0 ? `Grade: ${s.grade}` : "Not taken"}</span>
-                      {s.met ? (
-                        <Badge className="status-success text-xs"><CheckCircle2 className="w-3 h-3 mr-1" /> Met</Badge>
-                      ) : (
-                        <Badge className="status-danger text-xs"><XCircle className="w-3 h-3 mr-1" /> Not Met</Badge>
-                      )}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Summary sentence */}
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-secondary border border-border text-sm">
+            {/* Summary note */}
+            <div className="px-5 py-4 border-t border-border bg-secondary/30 flex items-start gap-2">
               <Info className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-              <span className="text-muted-foreground leading-relaxed">{latestWithChed.ched.summary}</span>
+              <span className="text-xs text-muted-foreground leading-relaxed">
+                {latestWithChed.ched.summary}
+              </span>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       ) : (
-        <Card className="glass border-border card-shadow">
-          <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center gap-4">
-            <div className="icon-tile-warning icon-tile h-10 w-10 shrink-0">
+        <section aria-label="No CHED compliance summary yet">
+          <div className="bg-card border border-border rounded-lg p-6 flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="icon-tile icon-tile-warning h-10 w-10 shrink-0">
               <Info className="h-5 w-5" />
             </div>
-            <div className="flex-1">
-              <div className="font-semibold text-sm">No CHED compliance summary yet</div>
+            <div className="flex-1 min-w-0">
+              <div className="font-display font-semibold text-sm text-foreground">
+                No CHED compliance summary yet
+              </div>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Generate a program recommendation to see your personalized CHED compliance assessment here.
+                Generate a program recommendation to see your personalized CHED compliance assessment
+                here.
               </p>
             </div>
-            <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90 shrink-0" onClick={() => navigate("student-recommendations")}>
+            <Button
+              size="sm"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
+              onClick={() => navigate("student-recommendations")}
+            >
               Get Recommendation
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
 
-      {/* Track coverage stat */}
+      {/* Track coverage stat — inline serif numerals with labels */}
       {trackCoverage && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="glass border-border card-shadow stat-tile">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between mb-1">
+        <section aria-label="Track coverage">
+          <div className="bg-card border border-border rounded-lg px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+            <div className="flex items-center gap-3 shrink-0">
+              <span className="icon-tile h-9 w-9">
+                <Compass className="h-4 w-4" />
+              </span>
+              <div>
                 <span className="eyebrow">Your Track</span>
-                <span className="icon-tile icon-tile-neutral h-8 w-8"><Compass className="h-4 w-4" /></span>
-              </div>
-              <div className="stat-value text-[1.4rem] leading-none mt-2">{studentTrack || "—"}</div>
-              <div className="text-[0.75rem] text-muted-foreground mt-1.5">Senior High School track</div>
-            </CardContent>
-          </Card>
-          <Card className="glass border-border card-shadow stat-tile">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between mb-1">
-                <span className="eyebrow">Aligned Programs</span>
-                <span className="icon-tile icon-tile-success h-8 w-8"><CheckCircle2 className="h-4 w-4" /></span>
-              </div>
-              <div className="stat-value text-[1.6rem] leading-none mt-2">{trackCoverage.aligned}</div>
-              <div className="text-[0.75rem] text-muted-foreground mt-1.5">of {trackCoverage.total} CHED-recognized</div>
-            </CardContent>
-          </Card>
-          <Card className="glass border-border card-shadow stat-tile">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between mb-1">
-                <span className="eyebrow">Adjacent</span>
-                <span className="icon-tile icon-tile-warning h-8 w-8"><Compass className="h-4 w-4" /></span>
-              </div>
-              <div className="stat-value text-[1.6rem] leading-none mt-2">{trackCoverage.adjacent}</div>
-              <div className="text-[0.75rem] text-muted-foreground mt-1.5">possible with bridging</div>
-            </CardContent>
-          </Card>
-          <Card className="glass border-border card-shadow stat-tile">
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between mb-1">
-                <span className="eyebrow">Track Coverage</span>
-                <span className="icon-tile icon-tile-info h-8 w-8"><Map className="h-4 w-4" /></span>
-              </div>
-              <div className="stat-value text-[1.6rem] leading-none mt-2">{trackCoverage.pct}%</div>
-              <div className="text-[0.75rem] text-muted-foreground mt-1.5">of program catalog</div>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Program directory — searchable */}
-      <Card className="glass border-border card-shadow">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Landmark className="w-4 h-4 text-primary" /> CHED-Recognized Program Directory
-          </CardTitle>
-          <p className="text-xs text-muted-foreground mt-1">
-            Browse all {allPrograms.length} programs with their governing CMO, PQF level, duration, and aligned SHS tracks.
-          </p>
-          <div className="relative mt-3 max-w-md">
-            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input
-              placeholder="Search by program, CMO, or track…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="pl-9 bg-card border-border"
-            />
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid md:grid-cols-2 gap-3 max-h-[40rem] overflow-y-auto pr-1">
-            {filteredPrograms.map((program) => {
-              const info = getChedInfo(program);
-              const ta = studentTrack ? computeChedTrackAlignment(studentTrack, program) : null;
-              return <ProgramCard key={program} program={program} info={info} trackStatus={ta?.status} trackScore={ta?.score} />;
-            })}
-            {filteredPrograms.length === 0 && (
-              <div className="md:col-span-2 text-center py-10 text-sm text-muted-foreground">
-                No programs match “{query}”.
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* General CHED requirements */}
-      <Card className="glass border-border card-shadow">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <FileCheck className="w-4 h-4 text-primary" /> General CHED Requirements
-          </CardTitle>
-          <p className="text-xs text-muted-foreground mt-1">
-            These apply to all CHED-recognized baccalaureate programs (per CMO No. 46 s.2012 and CMO No. 20 s.2013).
-          </p>
-        </CardHeader>
-        <CardContent>
-          <div className="grid md:grid-cols-2 gap-2.5">
-            {CHED_GENERAL_GUIDELINES.map((g, i) => (
-              <div key={i} className="flex items-start gap-2.5 text-sm p-3 rounded-lg border border-border bg-secondary/60">
-                <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
-                <span className="leading-relaxed">{g}</span>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Methodology — how the CHED-aligned scoring works, with citations */}
-      <Card className="glass border-border card-shadow">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Scale className="w-4 h-4 text-primary" /> Methodology &amp; CHED Citations
-          </CardTitle>
-          <p className="text-xs text-muted-foreground mt-1">
-            PathOptima does not use a CHED-published algorithm — CHED publishes frameworks and policies,
-            not a scoring formula. Instead, every scoring component below is derived from and cited to a
-            specific CHED instrument, then blended with our ML model for personalization.
-          </p>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {[
-            {
-              icon: Compass,
-              title: "Track Alignment Score",
-              weight: "30% of final confidence",
-              body: "Determines whether the student's SHS track/strand is recognized by CHED as aligned with the program. Direct match = 100%, strand-level/partial match = 65%, no alignment = 30%.",
-              cite: "DepEd Order No. 36, s. 2016 (SHS tracks & strands) + CHED per-program admission guidelines in each program's CMO.",
-            },
-            {
-              icon: BookOpen,
-              title: "Subject Compliance Check",
-              weight: "Adjusts final confidence ±5%",
-              body: "For each CHED-related subject, the student's grade is checked against a benchmark of ≥ 80 (typical CHED-aligned admission expectation). Each met subject boosts the score; each unmet subject lowers it.",
-              cite: "Program-specific CMOs (e.g. CMO No. 25, s. 2015 for BSCS) define related subjects; benchmark derived from typical HEI admission standards under CHED PSGs.",
-            },
-            {
-              icon: Layers,
-              title: "PQF Level Confirmation",
-              weight: "Pass/fail floor",
-              body: "Confirms the recommended program is a CHED-recognized baccalaureate at Philippine Qualifications Framework Level 6. Programs not at Level 6 are flagged, not scored.",
-              cite: "CMO No. 23, s. 2016 — Policies and Standards for the Philippine Qualifications Framework (PQF).",
-            },
-            {
-              icon: Cpu,
-              title: "ML Decision Tree (Personalization Layer)",
-              weight: "70% of final confidence",
-              body: "A decision-tree model trained on SHS academic records maps a student's subject strengths to programs. This layer is PathOptima's own — CHED does not prescribe a matching model. It is blended with the CHED track-alignment score to produce the final confidence.",
-              cite: "Not CHED-derived. Trained on PathOptima's dataset; weights and splits are auditable in the Prediction Model page.",
-            },
-            {
-              icon: GitBranch,
-              title: "Final Confidence Blend",
-              weight: "Output",
-              body: "Final confidence = (ML confidence × 0.70) + (CHED track alignment × 0.30), then nudged ±5% by subject compliance. This weighting is a PathOptima design decision favoring personalization while keeping CHED alignment meaningful.",
-              cite: "PathOptima design — documented in src/lib/ml/service.ts. Weighting can be tuned by administrators.",
-            },
-          ].map((row, i) => (
-            <div key={i} className="flex items-start gap-3 p-3.5 rounded-lg border border-border bg-secondary/60">
-              <div className="icon-tile icon-tile-neutral h-8 w-8 shrink-0">
-                <row.icon className="h-4 w-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 mb-1">
-                  <span className="font-semibold text-sm">{row.title}</span>
-                  <Badge variant="outline" className="status-neutral text-[0.625rem] font-normal">{row.weight}</Badge>
+                <div className="font-display font-semibold text-foreground text-lg leading-none mt-0.5">
+                  {studentTrack || "—"}
                 </div>
-                <p className="text-xs text-foreground/80 leading-relaxed mb-1.5">{row.body}</p>
-                <p className="text-[0.6875rem] text-muted-foreground leading-relaxed flex items-start gap-1.5">
-                  <FileCheck className="w-3 h-3 shrink-0 mt-0.5" />
-                  <span><span className="font-medium">CHED basis:</span> {row.cite}</span>
-                </p>
               </div>
             </div>
-          ))}
+            <div className="hidden sm:block w-px h-10 bg-border" aria-hidden="true" />
+            <div className="flex items-baseline gap-2">
+              <span className="stat-value text-3xl">{trackCoverage.aligned}</span>
+              <span className="text-xs text-muted-foreground leading-tight">
+                of {trackCoverage.total} CHED-recognized
+                <br className="hidden sm:block" /> programs aligned
+              </span>
+            </div>
+            <div className="hidden sm:block w-px h-10 bg-border" aria-hidden="true" />
+            <div className="flex items-baseline gap-2">
+              <span className="stat-value text-3xl">{trackCoverage.adjacent}</span>
+              <span className="text-xs text-muted-foreground leading-tight">
+                adjacent programs
+                <br className="hidden sm:block" /> possible with bridging
+              </span>
+            </div>
+            <div className="hidden sm:block w-px h-10 bg-border" aria-hidden="true" />
+            <div className="flex items-baseline gap-2">
+              <span className="stat-value text-3xl">{trackCoverage.pct}%</span>
+              <span className="text-xs text-muted-foreground leading-tight">
+                coverage of the
+                <br className="hidden sm:block" /> program catalog
+              </span>
+            </div>
+          </div>
+        </section>
+      )}
 
-          {/* Transparency note */}
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-card border border-border text-xs text-muted-foreground leading-relaxed">
+      {/* Program directory — searchable table */}
+      <section aria-label="CHED-recognized program directory">
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="px-5 py-4 border-b border-border">
+            <div className="flex items-baseline justify-between gap-3 flex-wrap">
+              <div>
+                <span className="eyebrow">Program Directory</span>
+                <h3 className="font-display text-base font-semibold text-foreground mt-0.5">
+                  CHED-Recognized Programs
+                </h3>
+              </div>
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {filteredPrograms.length} of {allPrograms.length} programs
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Browse all {allPrograms.length} programs with their governing CMO, PQF level, duration,
+              and aligned SHS tracks. Click a row to view full program details.
+            </p>
+            <div className="relative mt-3 max-w-md">
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+              <Input
+                placeholder="Search by program, CMO, or track…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="pl-9 bg-card border-border"
+                aria-label="Search CHED programs"
+              />
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[44rem]">
+              <thead>
+                <tr className="border-b border-border bg-secondary/30">
+                  <th
+                    scope="col"
+                    className="px-5 py-2.5 text-left text-xs uppercase tracking-wide text-muted-foreground font-medium"
+                  >
+                    Program
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-3 py-2.5 text-left text-xs uppercase tracking-wide text-muted-foreground font-medium"
+                  >
+                    CMO
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-3 py-2.5 text-left text-xs uppercase tracking-wide text-muted-foreground font-medium"
+                  >
+                    PQF Level
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-3 py-2.5 text-left text-xs uppercase tracking-wide text-muted-foreground font-medium"
+                  >
+                    Track Alignment
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-5 py-2.5 text-left text-xs uppercase tracking-wide text-muted-foreground font-medium"
+                  >
+                    Compliance %
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filteredPrograms.map((program) => (
+                  <ProgramRow
+                    key={program}
+                    program={program}
+                    info={getChedInfo(program)}
+                    studentTrack={studentTrack}
+                  />
+                ))}
+                {filteredPrograms.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="px-5 py-10 text-center text-sm text-muted-foreground"
+                    >
+                      No programs match “{query}”.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* General CHED requirements — numbered list */}
+      <section aria-label="General CHED requirements">
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="px-5 py-4 border-b border-border">
+            <span className="eyebrow">All Programs</span>
+            <h3 className="font-display text-base font-semibold text-foreground mt-0.5">
+              General CHED Requirements
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              Apply to all CHED-recognized baccalaureate programs (per CMO No. 46 s.2012 and CMO No. 20
+              s.2013).
+            </p>
+          </div>
+          <ol className="divide-y divide-border">
+            {CHED_GENERAL_GUIDELINES.map((g, i) => (
+              <li key={i} className="px-5 py-3 flex items-start gap-3">
+                <span className="process-numeral text-sm shrink-0 w-6 tabular-nums">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="text-sm text-foreground/90 leading-relaxed">{g}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Methodology & CHED Citations — bibliography-style list */}
+      <section aria-label="Methodology and CHED citations">
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="px-5 py-4 border-b border-border">
+            <span className="eyebrow">Methodology</span>
+            <h3 className="font-display text-base font-semibold text-foreground mt-0.5">
+              Methodology &amp; CHED Citations
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1">
+              PathOptima does not use a CHED-published algorithm — CHED publishes frameworks and
+              policies, not a scoring formula. Each scoring component below is derived from and cited to
+              a specific CHED instrument, then blended with our ML model for personalization.
+            </p>
+          </div>
+          <ol className="divide-y divide-border">
+            {METHODOLOGY_ROWS.map((row, i) => {
+              const Icon = row.icon;
+              return (
+                <li key={i} className="px-5 py-4 flex items-start gap-4">
+                  <span className="process-numeral text-2xl shrink-0 w-10">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <h4 className="font-display font-semibold text-sm text-foreground">
+                        {row.title}
+                      </h4>
+                      <Badge
+                        variant="outline"
+                        className="status-neutral text-[0.625rem] font-normal"
+                      >
+                        {row.weight}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-foreground/80 leading-relaxed mt-1.5">{row.body}</p>
+                    <div className="mt-2 flex items-start gap-1.5 text-[0.6875rem] text-muted-foreground">
+                      <FileCheck className="w-3 h-3 shrink-0 mt-0.5" />
+                      <span>
+                        <span className="font-medium">CHED basis:</span> {row.cite}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="icon-tile icon-tile-neutral h-8 w-8 shrink-0 hidden sm:inline-flex">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="px-5 py-4 border-t border-border bg-secondary/30 flex items-start gap-2">
             <Info className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-            <span>
-              This methodology operationalizes CHED&rsquo;s official frameworks (PQF, OBE, per-program PSGs,
-              SHS track mapping) into a transparent, auditable scoring system. All CHED-derived rules are
-              citeable to a specific CMO; the ML layer is clearly labeled as PathOptima&rsquo;s own and is
-              tunable by administrators.
+            <span className="text-xs text-muted-foreground leading-relaxed">
+              This methodology operationalizes CHED&rsquo;s official frameworks (PQF, OBE, per-program
+              PSGs, SHS track mapping) into a transparent, auditable scoring system. All CHED-derived
+              rules are citeable to a specific CMO; the ML layer is clearly labeled as
+              PathOptima&rsquo;s own and is tunable by administrators.
             </span>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* Reference footer */}
-      <div className="flex items-start gap-2 p-4 rounded-lg bg-secondary/40 border border-border text-xs text-muted-foreground leading-relaxed">
+      <div className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed px-1">
         <Info className="w-4 h-4 shrink-0 mt-0.5" />
         <span>
-          CHED alignment data references Philippine Commission on Higher Education Memorandum Orders (CMOs)
-          and the Philippine Qualifications Framework (PQF, CMO No. 23, s. 2016). SHS track mapping follows
-          DepEd Order No. 36, s. 2016. Benchmarks (subject grade ≥ 80) reflect typical CHED-aligned admission
-          expectations; individual HEIs may set higher thresholds.
+          CHED alignment data references Philippine Commission on Higher Education Memorandum Orders
+          (CMOs) and the Philippine Qualifications Framework (PQF, CMO No. 23, s. 2016). SHS track
+          mapping follows DepEd Order No. 36, s. 2016. Benchmarks (subject grade ≥ 80) reflect typical
+          CHED-aligned admission expectations; individual HEIs may set higher thresholds.
         </span>
       </div>
     </motion.div>
   );
 }
 
-function ProgramCard({
+// ---------------------------------------------------------------------------
+// Summary row — definition-list entry (dt label left, dd value right)
+// ---------------------------------------------------------------------------
+function SummaryRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: typeof Compass;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="px-5 py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-start sm:items-center">
+      <dt className="eyebrow flex items-center gap-1.5">
+        <Icon className="w-3 h-3" /> {label}
+      </dt>
+      <dd className="sm:col-span-2 min-w-0">{children}</dd>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Program row — one row in the directory table + expandable detail row
+// ---------------------------------------------------------------------------
+function ProgramRow({
   program,
   info,
-  trackStatus,
-  trackScore,
+  studentTrack,
 }: {
   program: string;
   info: ReturnType<typeof getChedInfo>;
-  trackStatus?: string;
-  trackScore?: number;
+  studentTrack: string;
 }) {
   const [open, setOpen] = useState(false);
+  const ta = studentTrack ? computeChedTrackAlignment(studentTrack, program) : null;
   return (
-    <div className="rounded-lg border border-border bg-card overflow-hidden transition-colors hover:border-primary/30">
-      <button
+    <>
+      <tr
+        className="hover:bg-secondary/40 transition-colors cursor-pointer"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between gap-2 p-3.5 text-left"
+        aria-expanded={open}
       >
-        <div className="min-w-0">
-          <div className="font-semibold text-sm truncate">{program}</div>
-          <div className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1.5">
-            <FileCheck className="w-3 h-3" /> {info.cmo}
+        <td className="px-5 py-3 align-top">
+          <div className="flex items-start gap-2">
+            <ChevronDown
+              className={`w-4 h-4 text-muted-foreground shrink-0 mt-0.5 transition-transform ${
+                open ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+            <div className="min-w-0">
+              <div className="font-medium text-foreground">{program}</div>
+              <div className="text-xs text-muted-foreground mt-0.5 line-clamp-1 max-w-[36ch]">
+                {info.cmoTitle}
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {trackStatus && (
-            <Badge
-              className={
-                trackStatus === "Aligned"
-                  ? "status-success text-[0.625rem]"
-                  : trackStatus === "Adjacent"
-                  ? "status-warning text-[0.625rem]"
-                  : "status-danger text-[0.625rem]"
-              }
-            >
-              {trackStatus} {trackScore}%
+        </td>
+        <td className="px-3 py-3 align-top text-xs text-muted-foreground whitespace-nowrap">
+          {info.cmo}
+        </td>
+        <td className="px-3 py-3 align-top">
+          <span className="font-display font-semibold text-foreground">Level {info.pqfLevel}</span>
+        </td>
+        <td className="px-3 py-3 align-top">
+          {ta ? (
+            <Badge className={`${statusClass(ta.status)} text-[0.625rem]`}>
+              {ta.status} · {ta.score}%
             </Badge>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {info.alignedTracks.join(", ")}
+            </span>
           )}
-          <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
-        </div>
-      </button>
+        </td>
+        <td className="px-5 py-3 align-top">
+          {ta ? (
+            <div className="flex items-center gap-2 min-w-[10ch]">
+              <Progress value={ta.score} className="h-1.5 flex-1" />
+              <span className="font-display font-semibold text-xs text-foreground tabular-nums w-10 text-right">
+                {ta.score}%
+              </span>
+            </div>
+          ) : (
+            <span className="text-xs text-muted-foreground">No track set</span>
+          )}
+        </td>
+      </tr>
       {open && (
-        <div className="px-3.5 pb-3.5 space-y-3 border-t border-border/60 pt-3">
-          <p className="text-xs text-muted-foreground leading-relaxed">{info.cmoTitle}</p>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="p-2 rounded-md bg-secondary/60">
-              <div className="eyebrow flex items-center gap-1"><Layers className="w-3 h-3" /> PQF Level</div>
-              <div className="stat-value text-sm mt-0.5">Level {info.pqfLevel}</div>
+        <tr>
+          <td colSpan={5} className="px-5 py-4 bg-secondary/30 border-t border-border">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <DetailField icon={Scale} label="PQF Level">
+                Level {info.pqfLevel}
+              </DetailField>
+              <DetailField icon={ScrollText} label="Duration">
+                {info.duration}
+              </DetailField>
+              {info.professionalLicense && (
+                <DetailField icon={Award} label="Professional License">
+                  {info.professionalLicense}
+                </DetailField>
+              )}
+              {info.coeField && (
+                <DetailField icon={ShieldCheck} label="CHED COE / COD Field">
+                  {info.coeField}
+                </DetailField>
+              )}
             </div>
-            <div className="p-2 rounded-md bg-secondary/60">
-              <div className="eyebrow flex items-center gap-1"><Clock className="w-3 h-3" /> Duration</div>
-              <div className="stat-value text-sm mt-0.5">{info.duration}</div>
-            </div>
-          </div>
-          <div className="p-2 rounded-md bg-secondary/60">
-            <div className="eyebrow flex items-center gap-1 mb-1"><Map className="w-3 h-3" /> Aligned SHS Tracks</div>
-            <div className="flex flex-wrap gap-1">
-              {info.alignedTracks.map((t) => (
-                <Badge key={t} variant="outline" className="status-neutral text-[0.625rem] font-normal">{t}</Badge>
-              ))}
-            </div>
-          </div>
-          <div className="p-2 rounded-md bg-secondary/60">
-            <div className="eyebrow flex items-center gap-1 mb-1"><BookOpen className="w-3 h-3" /> Related SHS Subjects</div>
-            <div className="flex flex-wrap gap-1">
-              {info.relatedSubjects.map((s) => (
-                <Badge key={s} variant="outline" className="text-[0.625rem] font-normal">{s}</Badge>
-              ))}
-            </div>
-          </div>
-          {info.professionalLicense && (
-            <div className="p-2 rounded-md bg-secondary/60">
-              <div className="eyebrow flex items-center gap-1 mb-1"><ShieldCheck className="w-3 h-3" /> Professional License</div>
-              <div className="text-xs leading-relaxed">{info.professionalLicense}</div>
-            </div>
-          )}
-          {info.coeField && (
-            <div className="flex items-start gap-1.5 p-2 rounded-md bg-secondary/60 text-xs">
-              <Award className="w-3.5 h-3.5 text-muted-foreground shrink-0 mt-0.5" />
-              <span>CHED COE/COD field: <span className="font-medium text-foreground">{info.coeField}</span></span>
-            </div>
-          )}
-          {info.guidelines.length > 0 && (
-            <div>
-              <div className="eyebrow flex items-center gap-1 mb-1.5"><ScrollText className="w-3 h-3" /> Program Guidelines</div>
-              <div className="space-y-1.5">
-                {info.guidelines.map((g, i) => (
-                  <div key={i} className="flex items-start gap-2 text-xs leading-relaxed">
-                    <span className="shrink-0 mt-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary/10 text-primary text-[0.625rem] font-semibold">{i + 1}</span>
-                    <span className="text-foreground/80">{g}</span>
-                  </div>
+
+            <div className="mt-4">
+              <div className="eyebrow mb-1.5 flex items-center gap-1.5">
+                <Compass className="w-3 h-3" /> Aligned SHS Tracks
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {info.alignedTracks.map((t) => (
+                  <Badge
+                    key={t}
+                    variant="outline"
+                    className="status-neutral text-[0.625rem] font-normal"
+                  >
+                    {t}
+                  </Badge>
                 ))}
               </div>
             </div>
-          )}
-        </div>
+
+            <div className="mt-3">
+              <div className="eyebrow mb-1.5 flex items-center gap-1.5">
+                <FileCheck className="w-3 h-3" /> Related SHS Subjects
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {info.relatedSubjects.map((s) => (
+                  <Badge key={s} variant="outline" className="text-[0.625rem] font-normal">
+                    {s}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+
+            {info.guidelines.length > 0 && (
+              <div className="mt-3">
+                <div className="eyebrow mb-1.5 flex items-center gap-1.5">
+                  <ScrollText className="w-3 h-3" /> Program Guidelines
+                </div>
+                <ol className="space-y-1">
+                  {info.guidelines.map((g, i) => (
+                    <li key={i} className="flex items-start gap-2 text-xs leading-relaxed">
+                      <span className="process-numeral text-[0.625rem] shrink-0 mt-0.5 w-4 tabular-nums">
+                        {i + 1}
+                      </span>
+                      <span className="text-foreground/80">{g}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </td>
+        </tr>
       )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Detail field — small bordered metadata box inside the expanded program row
+// ---------------------------------------------------------------------------
+function DetailField({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: typeof Compass;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="p-2.5 rounded-md bg-card border border-border">
+      <div className="eyebrow flex items-center gap-1">
+        <Icon className="w-3 h-3" /> {label}
+      </div>
+      <div className="text-xs text-foreground mt-1 leading-relaxed">{children}</div>
     </div>
   );
 }

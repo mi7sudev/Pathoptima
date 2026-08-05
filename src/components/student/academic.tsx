@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Save, FileText, Plus, Trash2, BookMarked, ArrowRight } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Save, FileText, Plus, Trash2, BookMarked, ArrowRight, BookOpen, GraduationCap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -107,76 +108,124 @@ export function StudentAcademic() {
     } finally { setSaving(false); }
   }
 
-  if (loading) return <div className="h-64 animate-pulse bg-muted/30 rounded-xl" />;
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-24 rounded-lg bg-card border border-border animate-pulse" />
+        <div className="h-80 rounded-lg bg-card border border-border animate-pulse" />
+      </div>
+    );
+  }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto space-y-6">
-      <div>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+      {/* Page header */}
+      <header>
         <span className="eyebrow">Academic Record</span>
-        <h2 className="text-2xl font-bold text-foreground">Academic Information</h2>
-        <p className="text-sm text-muted-foreground">Enter your SHS subject grades to inform your program recommendations.</p>
-      </div>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground mt-1">
+          Academic Information
+        </h2>
+        <p className="text-sm text-muted-foreground mt-1.5 max-w-2xl">
+          Enter your Senior High School subject grades on a 60–100 scale. Core subjects feed your program recommendation directly; additional subjects are factored into your strengths, weaknesses, and match analysis.
+        </p>
+        <div className="hairline mt-4" />
+      </header>
 
-      <Card className="glass border-border hero-shadow">
-        <CardContent className="p-6">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Core subjects */}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {/* Core Subjects — academic table */}
+        <section aria-label="Core subjects">
+          <div className="flex items-baseline justify-between mb-3">
             <div>
-              <h3 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">Core Subjects</h3>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {SUBJECTS.map((s) => (
-                  <div key={s.key} className="space-y-2">
-                    <Label htmlFor={s.key} className="flex items-center gap-2">
-                      <span className="icon-tile icon-tile-neutral h-7 w-7 text-[10px] font-semibold">
-                        {s.icon}
-                      </span>
-                      {s.label}
-                    </Label>
-                    <Input
-                      id={s.key}
-                      type="number"
-                      step="0.01"
-                      min="60"
-                      max="100"
-                      placeholder="85-100"
-                      value={form[s.key]}
-                      onChange={(e) => setForm({ ...form, [s.key]: e.target.value })}
-                    />
-                  </div>
-                ))}
+              <span className="eyebrow">Core Subjects</span>
+              <h3 className="font-display text-xl font-semibold tracking-tight text-foreground mt-0.5">Required SHS Subjects</h3>
+            </div>
+            <span className="text-xs text-muted-foreground hidden sm:block">Grades on a 60–100 scale</span>
+          </div>
+
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-secondary/40 border-b border-border">
+                  <tr>
+                    <th scope="col" className="px-5 py-2.5 text-left eyebrow text-[0.625rem] font-semibold">Subject</th>
+                    <th scope="col" className="px-5 py-2.5 text-right eyebrow text-[0.625rem] font-semibold w-44">Grade (60–100)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {SUBJECTS.map((s) => (
+                    <tr key={s.key}>
+                      <td className="px-5 py-3">
+                        <Label htmlFor={s.key} className="flex items-center gap-3 cursor-pointer">
+                          <span className="icon-tile icon-tile-neutral h-8 w-8 rounded-md text-[0.625rem] font-semibold shrink-0">
+                            {s.icon}
+                          </span>
+                          <span className="text-sm font-medium text-foreground">{s.label}</span>
+                        </Label>
+                      </td>
+                      <td className="px-5 py-3">
+                        <Input
+                          id={s.key}
+                          type="number"
+                          step="0.01"
+                          min="60"
+                          max="100"
+                          placeholder="85–100"
+                          value={form[s.key]}
+                          onChange={(e) => setForm({ ...form, [s.key]: e.target.value })}
+                          className="w-36 sm:w-40 ml-auto text-right"
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* Additional Subjects — add/remove list */}
+        <section aria-label="Additional subjects">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="icon-tile h-8 w-8 rounded-md shrink-0">
+                <BookMarked className="h-4 w-4" />
+              </span>
+              <div>
+                <span className="eyebrow">Additional Subjects</span>
+                <h3 className="font-display text-xl font-semibold tracking-tight text-foreground mt-0.5">Electives &amp; Other Courses</h3>
               </div>
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={addCustom}
+              className="border-border bg-card hover:bg-secondary"
+            >
+              <Plus className="w-4 h-4 mr-1" /> Add Subject
+            </Button>
+          </div>
 
-            {/* Custom / additional subjects */}
-            <div className="pt-2 border-t border-border/60">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide flex items-center gap-2">
-                  <BookMarked className="w-4 h-4" /> Additional Subjects
-                </h3>
-                <Button
-                  type="button"
-                  variant="default"
-                  size="sm"
-                  onClick={addCustom}
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                  <Plus className="w-4 h-4 mr-1" /> Add Subject
-                </Button>
-              </div>
-
-              {custom.length === 0 ? (
-                <div className="text-xs text-muted-foreground bg-secondary/50 rounded-lg p-3 border border-dashed border-border">
-                  No additional subjects yet. Click <span className="font-medium text-foreground">Add Subject</span> to include subjects not listed above (e.g. Research, Physical Education, Arts, etc.) — they&apos;ll be saved and factored into your recommendation analysis just like the core subjects.
+          <div className="bg-card border border-border rounded-lg overflow-hidden">
+            {custom.length === 0 ? (
+              <div className="p-5">
+                <div className="rounded-md border border-dashed border-border bg-secondary/30 px-4 py-5 text-center">
+                  <BookOpen className="w-6 h-6 mx-auto text-muted-foreground/40 mb-2" />
+                  <p className="text-sm text-muted-foreground">
+                    No additional subjects on file.
+                  </p>
+                  <p className="text-xs text-muted-foreground/80 mt-1 max-w-md mx-auto">
+                    Click <span className="font-medium text-foreground">Add Subject</span> to include subjects not listed above (e.g. Research, Physical Education, Arts) — they will be saved and factored into your recommendation analysis alongside the core subjects.
+                  </p>
                 </div>
-              ) : (
-                <div className="space-y-3">
-                  {custom.map((s, idx) => (
-                    <div
-                      key={idx}
-                      className="grid sm:grid-cols-[1fr_140px_auto] gap-3 items-end p-3 rounded-lg bg-card border border-border"
-                    >
-                      <div className="space-y-2">
-                        <Label htmlFor={`custom-name-${idx}`} className="text-xs">Subject Name</Label>
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {custom.map((s, idx) => (
+                  <li key={idx} className="px-5 py-4">
+                    <div className="grid sm:grid-cols-[1fr_160px_auto] gap-3 items-end">
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`custom-name-${idx}`} className="text-xs font-medium text-foreground">Subject Name</Label>
                         <Input
                           id={`custom-name-${idx}`}
                           type="text"
@@ -185,15 +234,15 @@ export function StudentAcademic() {
                           onChange={(e) => updateCustom(idx, "name", e.target.value)}
                         />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor={`custom-grade-${idx}`} className="text-xs">Grade (60-100)</Label>
+                      <div className="space-y-1.5">
+                        <Label htmlFor={`custom-grade-${idx}`} className="text-xs font-medium text-foreground">Grade (60–100)</Label>
                         <Input
                           id={`custom-grade-${idx}`}
                           type="number"
                           step="0.01"
                           min="60"
                           max="100"
-                          placeholder="85-100"
+                          placeholder="85–100"
                           value={s.grade}
                           onChange={(e) => updateCustom(idx, "grade", e.target.value)}
                         />
@@ -203,53 +252,53 @@ export function StudentAcademic() {
                         variant="ghost"
                         size="icon"
                         onClick={() => removeCustom(idx)}
-                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                        title="Remove subject"
+                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-9 w-9 shrink-0"
+                        aria-label={`Remove subject ${s.name || idx + 1}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="text-xs text-muted-foreground bg-secondary/50 rounded-lg p-3">
-              Enter grades on a scale of 60&ndash;100. Core subjects feed your program recommendation directly; additional subjects are saved and included in your strengths, weaknesses, and match analysis.
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                {saving ? (
-                  <span className="flex items-center gap-2"><span className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />Saving...</span>
-                ) : (
-                  <span className="flex items-center gap-2"><Save className="w-4 h-4" /> Save Grades</span>
-                )}
-              </Button>
-              <Button type="button" variant="outline" onClick={() => navigate("student-recommendations")} className="border-border">
-                <ArrowRight className="w-4 h-4 mr-2" /> Get Recommendation
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      <Card className="glass border-border card-shadow">
-        <CardContent className="p-6">
-          <div className="flex items-start gap-3">
-            <div className="icon-tile icon-tile-neutral h-10 w-10 shrink-0">
-              <FileText className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="font-semibold mb-1">Have a transcript?</h3>
-              <p className="text-sm text-muted-foreground mb-3">Upload your SHS transcript (PDF or image) and we&apos;ll extract your grades automatically.</p>
-              <Button variant="outline" size="sm" onClick={() => navigate("student-transcript")} className="border-border">
-                Upload Transcript
-              </Button>
-            </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        </CardContent>
-      </Card>
+        </section>
+
+        {/* Footer actions */}
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          <Button type="submit" disabled={saving} className="bg-primary text-primary-foreground hover:bg-primary/90">
+            {saving ? (
+              <span className="flex items-center gap-2"><span className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" />Saving…</span>
+            ) : (
+              <span className="flex items-center gap-2"><Save className="w-4 h-4" /> Save Grades</span>
+            )}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate("student-recommendations")} className="border-border bg-card hover:bg-secondary">
+            <ArrowRight className="w-4 h-4 mr-2" /> Get Recommendation
+          </Button>
+        </div>
+      </form>
+
+      {/* Transcript aside — quiet nudge */}
+      <aside aria-label="Transcript upload">
+        <div className="bg-card border border-border rounded-lg">
+          <div className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+            <span className="icon-tile h-10 w-10 rounded-md shrink-0">
+              <FileText className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-display text-base font-semibold text-foreground leading-tight">Have a transcript?</h3>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Upload your SHS transcript (PDF or image) and we&apos;ll extract your grades automatically.
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => navigate("student-transcript")} className="border-border bg-card hover:bg-secondary shrink-0 self-start sm:self-center">
+              <GraduationCap className="w-3.5 h-3.5 mr-1.5" /> Upload Transcript
+            </Button>
+          </div>
+        </div>
+      </aside>
     </motion.div>
   );
 }

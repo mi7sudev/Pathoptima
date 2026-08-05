@@ -32,27 +32,27 @@ import {
 } from "lucide-react";
 
 const STUDENT_NAV: NavItem[] = [
-  { route: "student-dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { route: "student-profile", label: "My Profile", icon: User },
-  { route: "student-academic", label: "Academic Info", icon: BookOpen },
-  { route: "student-transcript", label: "Transcript", icon: FileText },
-  { route: "student-recommendations", label: "Recommendations", icon: Brain },
-  { route: "student-history", label: "History", icon: History },
-  { route: "student-ched", label: "CHED Compliance", icon: Landmark },
-  { route: "student-ched-algorithm", label: "CHED Algorithm", icon: Calculator },
-  { route: "student-survey", label: "Survey", icon: ClipboardList },
-  { route: "student-notifications", label: "Notifications", icon: Bell },
+  { route: "student-dashboard", label: "Dashboard", icon: LayoutDashboard, section: "Overview" },
+  { route: "student-profile", label: "My Profile", icon: User, section: "My Record" },
+  { route: "student-academic", label: "Academic Info", icon: BookOpen, section: "My Record" },
+  { route: "student-transcript", label: "Transcript", icon: FileText, section: "My Record" },
+  { route: "student-recommendations", label: "Recommendations", icon: Brain, section: "Guidance" },
+  { route: "student-history", label: "History", icon: History, section: "Guidance" },
+  { route: "student-ched", label: "CHED Compliance", icon: Landmark, section: "CHED" },
+  { route: "student-ched-algorithm", label: "CHED Algorithm", icon: Calculator, section: "CHED" },
+  { route: "student-survey", label: "Survey", icon: ClipboardList, section: "Account" },
+  { route: "student-notifications", label: "Notifications", icon: Bell, section: "Account" },
 ];
 
 const ADMIN_NAV: NavItem[] = [
-  { route: "admin-dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { route: "admin-users", label: "Users", icon: Users },
-  { route: "admin-students", label: "Students", icon: GraduationCap },
-  { route: "admin-dataset", label: "Dataset", icon: Database },
-  { route: "admin-retrain", label: "Prediction Model", icon: Cpu },
-  { route: "admin-programs", label: "Programs", icon: Award },
-  { route: "admin-reports", label: "Reports", icon: FileDown },
-  { route: "admin-logs", label: "Activity Logs", icon: ScrollText },
+  { route: "admin-dashboard", label: "Dashboard", icon: LayoutDashboard, section: "Overview" },
+  { route: "admin-students", label: "Students", icon: GraduationCap, section: "Records" },
+  { route: "admin-users", label: "Users", icon: Users, section: "Records" },
+  { route: "admin-programs", label: "Programs", icon: Award, section: "Catalog" },
+  { route: "admin-dataset", label: "Dataset", icon: Database, section: "Catalog" },
+  { route: "admin-retrain", label: "Prediction Model", icon: Cpu, section: "Catalog" },
+  { route: "admin-reports", label: "Reports", icon: FileDown, section: "System" },
+  { route: "admin-logs", label: "Activity Logs", icon: ScrollText, section: "System" },
 ];
 
 const TITLES: Record<string, { title: string; subtitle: string }> = {

@@ -1,0 +1,252 @@
+     1→# PathOptima UI Refurnish — Worklog & Design Spec
+     2→
+     3→This file is the SINGLE shared worklog for the UI refurnish task.
+     4→All subagents MUST read this file before starting and MUST append their own
+     5→section (starting with `---`) after finishing.
+     6→
+     7→=====================================================================
+     8→DESIGN SPEC — "Institutional Academic"
+     9→=====================================================================
+    10→
+    11→The current UI looks like generic AI slop (rainbow gradients, glassmorphism,
+    12→"AI-Powered" buzzwords, animated blobs, purple everywhere). The product is a
+    13→school/university guidance tool for Filipino senior high school students. The
+    14→new language must feel institutional, calm, and professional — like a guidance
+    15→counselor's office or a CHED portal, NOT a SaaS landing page.
+    16→
+    17→## Palette (already in globals.css — DO NOT recolor)
+    18→- Background: warm cream `#FFFAF3` → `#FFF2DB`
+    19→- Card surface: solid `#FFFFFF` with warm hairline border `#ECDBBA`
+    20→- Primary / brand: deep red `#95271D` (dark mode: `#D4573F`)
+    21→- Accent: amber `#FFE5BF`, secondary `#FFF2DB`
+    22→- Foreground text: deep brown `#2E1A10`, muted `#7A5C44`
+    23→- Topbar: the moving deep-red gradient (`.topbar-gradient`) — keep as-is
+    24→
+    25→## What to REMOVE (the "AI slop" tells)
+    26→1. ALL Tailwind rainbow gradients on icon boxes / stat tiles:
+    27→   `from-violet-500 to-purple-600`, `from-blue-500 to-indigo-600`,
+    28→   `from-pink-500 to-rose-600`, `from-emerald-500 to-teal-600`,
+    29→   `from-amber-500 to-orange-600`, `from-cyan-500 to-blue-600`,
+    30→   `from-fuchsia-500 to-purple-600`, `from-indigo-500 to-violet-600`,
+    31→   `from-purple-500 to-pink-600`, etc.
+    32→   Replace with: a SOLID muted tinted square —
+    33→   `bg-secondary text-primary` (cream tile + red icon) OR
+    34→   `bg-primary/10 text-primary` (faint red wash + red icon). One token per
+    35→   surface, not a rainbow.
+    36→2. Hardcoded recharts colors `#8b5cf6`, `#3b82f6`, `#ec4899`, `#10b981`,
+    37→   `#f59e0b`, `#06b6d4`, `#a855f7` and the `PIE_COLORS` array.
+    38→   Replace with the warm chart palette constant defined below.
+    39→3. Animated gradient blobs: `bg-purple-400/20 rounded-full blur-3xl
+    40→   animate-pulse-glow` and the `bg-blue-400/20` companion. DELETE entirely.
+    41→4. Purple borders/tints: `border-purple-300/40`, `text-purple-500`,
+    42→   `text-purple-600`, `text-purple-700`, `bg-purple-50/40`,
+    43→   `bg-purple-950/20`, `shadow-purple-500/30`. Replace with neutral
+    44→   `border-border`, `text-primary`, `bg-secondary`, `shadow-sm`.
+    45→5. Buzzword copy & cliché AI imagery:
+    46→   - "AI-Powered Decision Support System"
+    47→   - "Decision Tree ML Engine"
+    48→   - "AI Explainability"
+    49→   - `<Sparkles>` decorative badges, `<Bot>` track icons, `<Brain>` as the
+    50→     hero icon for everything.
+    51→   Replace with guidance-language: "College Program Guidance", "Track &
+    52→   Subject Alignment", "How recommendations are formed", "Academic Profile",
+    53→   "Program Match". Keep `<Sparkles>` ONLY where it genuinely signals a
+    54→   feature highlight, not as decoration on every badge.
+    55→6. `gradient-text` on body copy and every heading — reserve it ONLY for the
+    56→   single hero word/brand mark. Use solid `text-foreground` for headings.
+    57→7. Excessive `motion` entrance animations on every card. Keep at most ONE
+    58→   subtle fade on the page container; remove per-card stagger.
+    59→
+    60→## What to KEEP
+    61→- The warm cream palette and deep-red brand.
+    62→- The moving `.topbar-gradient` on the topbar (user explicitly requested it).
+    63→- shadcn/ui components, Framer Motion (used sparingly), recharts.
+    64→- All existing functionality, props, data fetching, event handlers, routes.
+    65→  DO NOT change behavior — only visual language and copy.
+    66→
+    67→## Chart color palette (use everywhere recharts appears)
+    68→Export/use this constant in every file that renders charts:
+    69→```ts
+    70→const CHART_COLORS = ["#95271D", "#C44521", "#E89B3C", "#B98A2E", "#6B4A2B", "#D4A537", "#B33B2A"];
+    71→```
+    72→Radar/Bars/Lines should use `var(--chart-1)`..`var(--chart-5)` or the
+    73→CHART_COLORS array. Gridlines: `stroke="rgba(122,92,68,0.15)"`.
+    74→
+    75→## Typography & layout rules
+    76→- Headings: `font-semibold` / `font-bold`, solid `text-foreground`, generous
+    77→  size hierarchy. No gradient text except the hero brand word.
+    78→- Use the `.eyebrow` utility for small uppercase section labels
+    79→  (e.g. "OVERVIEW", "ACADEMIC PROFILE").
+    80→- Cards: `rounded-xl border bg-card card-shadow` (the existing `.glass` class
+    81→  is fine — it now resolves to a solid card). Padding `p-5` / `p-6`.
+    82→- Section spacing: `space-y-6` between blocks, `gap-4` / `gap-6` in grids.
+    83→- Sticky footer: root wrappers use `min-h-screen flex flex-col`, footer gets
+    84→  `mt-auto`. Footer copy is institutional, not marketing.
+    85→
+    86→## Icon usage
+    87→- Use a SINGLE muted icon treatment for stat tiles / list avatars:
+    88→  `<div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+    89→     <Icon className="h-4 w-4" />
+    90→   </div>`
+    91→- Do NOT give each tile a different rainbow gradient.
+    92→- Section header icons: `text-primary` or `text-muted-foreground`, `h-4 w-4`.
+    93→
+    94→## Copy guidelines (school/university tone)
+    95→- "PathOptima" → keep as the product name.
+    96→- Frame the system as a guidance & advising tool aligned with Philippine
+    97→  Senior High School tracks and CHED-recognized college programs.
+    98→- Replace "Generate Recommendation" / "AI" framing with "Get Program
+    99→  Recommendation" / "Recommendation" where natural. Keep the action clear.
+   100→- Footer: "PathOptima · College Program Guidance for Senior High School ·
+   101→  Aligned with Philippine SHS tracks and CHED-recognized programs"
+   102→
+   103→=====================================================================
+   104→WORKLOG ENTRIES (append below, newest at the bottom)
+   105→=====================================================================
+   106→
+   107→---
+   108→Task ID: 2-b
+   109→Agent: general-purpose (dashboard shell refurnish)
+   110→Task: Refurnish dashboard-shell.tsx into the Institutional Academic design language.
+   111→
+   112→Work Log:
+   113→- Read worklog.md in full to absorb the Institutional Academic spec (palette, REMOVE/KEEP lists, icon treatment, copy guidelines).
+   114→- Read dashboard-shell.tsx end-to-end to inventory all slop tells: gradient-primary logo boxes (desktop + mobile), glow-purple on desktop brand, gradient-text wordmarks (desktop + mobile), gradient-primary active nav items (desktop + mobile) with shadow-purple-500/30, gradient-primary avatar fallback, border-white/20 on all sidebar dividers (6 occurrences), border-white/10 on topbar bottom, buzzwordy footer copy.
+   115→- Replaced all `border-white/20` (6 spots: desktop aside, desktop brand row, desktop bottom, mobile aside, mobile brand row, mobile bottom) and `border-white/10` (topbar bottom) with `border-border` via replace_all — keeps the warm hairline token.
+   116→- Desktop brand box: `gradient-primary ... glow-purple` -> `bg-primary text-primary-foreground ...` (solid, no glow). Wordmark: `font-bold gradient-text` -> `font-bold text-foreground`. Kept the `text-white` GraduationCap icon.
+   117→- Desktop active nav item: `gradient-primary text-white shadow-lg shadow-purple-500/30` -> `bg-primary/10 text-primary font-semibold` (quiet tinted active). Inactive: `hover:bg-white/40 dark:hover:bg-white/5` -> `hover:bg-secondary`. Kept `rounded-lg`, icon+label layout, and the `<ChevronRight>` active indicator.
+   118→- Desktop avatar fallback: `gradient-primary text-white text-sm` -> `bg-primary text-primary-foreground text-sm` (solid).
+   119→- Mobile sidebar: same treatment — brand box, wordmark, active/inactive nav classes, and bottom border-t all brought in line with desktop. `glass-strong` kept per spec.
+   120→- Topbar: KEPT `.topbar-gradient`, white text, white icon buttons (`hover:bg-white/15`), amber notification dot (`bg-amber-300 ring-2 ring-white/40`), white-ringed avatar (`ring-2 ring-white/40`), and white title/subtitle. Only swapped `border-white/10` -> `border-border` on the bottom edge. Theme toggle, bell, and avatar behavior untouched.
+   121→- Footer: replaced "AI-Powered College Program Recommendation System · Decision Tree ML" with "College Program Guidance for Senior High School · Aligned with CHED-recognized programs". Kept `mt-auto`, `border-t border-border/60`, and muted-foreground styling.
+   122→- Root wrapper, `.gradient-bg -z-10` layer, `lg:ml-64` content offset, `flex-1 flex flex-col min-w-0` main column, Framer Motion fade on the content container, all stores (useRouterStore, useAuthStore, useTheme, useToast), and all handlers (handleNav, handleLogout) preserved exactly.
+   123→- Ran verification: `rg -n "purple|violet|indigo|fuchsia|shadow-purple|gradient-text|glow-purple|border-white/20|border-white/10" src/components/shared/dashboard-shell.tsx` returns ZERO matches (rg exit 1).
+   124→- Ran `tsc --noEmit` and `eslint` on the file — both clean, no errors or warnings.
+   125→
+   126→Stage Summary:
+   127→- Files edited: `/home/z/my-project/src/components/shared/dashboard-shell.tsx` (only file touched).
+   128→- Key decisions: (1) Active nav uses `bg-primary/10 text-primary font-semibold` — a faint red wash, not a filled pill — so the deep-red brand reads as institutional chrome rather than a marketing CTA. (2) Avatar fallback and brand logo box both use the solid `bg-primary text-primary-foreground` token so they share one visual identity across desktop/mobile. (3) All internal dividers (sidebar brand row, sidebar bottom, topbar bottom edge) now use the warm `border-border` hairline, eliminating the glassy white seams. (4) Topbar retains its moving deep-red gradient and white controls per the user's explicit request — only the bottom hairline was neutralized. (5) Footer copy now reads as a CHED-aligned guidance tool, not an ML product.
+   129→- Remaining notes: imports of `Badge` and `UserIcon` were unused before this task and remain unused — left untouched per the "do not change imports beyond dropping unused ones" rule. No behavioral changes; all routes, navigation, theme toggling, and logout flows are byte-for-byte preserved. Downstream pages that consume `<DashboardShell>` will inherit the new shell styling automatically.
+   130→
+   131→---
+   132→Task ID: 2-a
+   133→Agent: general-purpose (landing + auth refurnish)
+   134→Task: Refurnish landing-page.tsx and auth-page.tsx into the Institutional Academic design language.
+   135→
+   136→Work Log:
+   137→- Read worklog.md in full to absorb the Institutional Academic spec, the warm cream / deep-red palette, the chart color rules, and the explicit REMOVE/KEEP lists.
+   138→- Re-read globals.css to confirm token behavior: `.glass`/`.glass-strong` are now solid white cards with hairline borders, `.gradient-bg` is a quiet cream wash, `.gradient-text` is solid #95271D, `.gradient-primary` is solid red with its own hover, `.topbar-gradient` keeps the moving deep-red gradient, `.eyebrow` is an uppercase label utility.
+   139→- Rewrote `src/components/shared/landing-page.tsx`:
+   140→  * Navbar: kept `.topbar-gradient`, white text, white CTA buttons with red text. Swapped the logo box from `bg-white/20 backdrop-blur-sm` to a cleaner `bg-white/15 ring-1 ring-white/25`.
+   141→  * Hero: deleted both animated blob divs (`bg-purple-400/20 blur-3xl animate-pulse-glow` and `bg-blue-400/20 blur-3xl animate-pulse-glow`). Replaced the `<Sparkles>` "AI-Powered Decision Support System" badge with `<Badge variant="secondary">College Program Guidance for Senior High School</Badge>`. Added `text-foreground` to the `<h1>` so only the `<span className="gradient-text">College Program</span>` word carries the red. Rewrote the sub-headline to institutional guidance tone (Filipino SHS / CHED framing). Buttons: "Start Your Journey" (`gradient-primary text-white`, dropped the `<GraduationCap>` icon and `hover:opacity-90`) and "Sign In" (`variant="outline"`, dropped the purple-tinted glass classes).
+   142→  * Stats row: kept all 4 values; renamed "College Programs" → "CHED-Aligned Programs"; replaced `gradient-text` on the numbers with `text-primary font-bold`; converted the motion wrapper to a plain `<div>` to honor the "one subtle fade" rule.
+   143→  * Features: dropped `Brain`, `Bot`, `Sparkles` imports; added `Layers` and `BookOpen`. Rewrote all 6 cards in guidance tone (Track-Aligned Recommendations, Confidence & Reasoning, Transcript Analysis, Analytics for Advisers, Roles for Everyone, Explainable Results). Replaced every per-card `from-… to-…` rainbow gradient icon box with the single muted treatment `flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary`. Card classes simplified to `glass card-shadow hover:card-shadow-lg transition-shadow h-full` (no `group`, no `scale-110`, no `border-white/30`). Removed the per-card motion stagger.
+   144→  * How It Works: kept 4 steps; removed `gradient-text` from step numbers (now `text-primary`); swapped the `text-purple-400/60` ArrowRight connector for `text-muted-foreground/40`; rewrote step titles/copy to institutional phrasing (01 Register & Complete Profile, 02 Enter Grades or Upload Transcript, 03 Get Your Program Recommendation, 04 Explore Careers & Download Report); dropped per-card motion.
+   145→  * Tracks: replaced the `tracks` string array with `{ code, desc }` objects (STEM → Science, Technology, Engineering, Mathematics, etc.). Removed all 5 rainbow gradient tiles and the `<Bot>` icon. Each tile now uses one muted `bg-primary/10 text-primary` `BookOpen` icon, the track code in `font-semibold`, and a one-line description in `text-xs text-muted-foreground`. Tiles use `.glass` with `hover:card-shadow-lg transition-shadow`.
+   146→  * CTA: removed `border-purple-200/40` and the `<div className="absolute inset-0 gradient-bg opacity-50" />` overlay; card is now a clean `.glass-strong card-shadow-lg`. Rewrote sub-headline to institutional tone ("…track-aligned, CHED-recognized college program recommendations tailored to your academic record."). Kept both buttons (primary uses `gradient-primary text-white`, outline is plain) and the demo credentials line (already `text-xs text-muted-foreground`).
+   147→  * Footer: kept `mt-auto` and the `.gradient-primary` logo box; changed the brand wordmark from `gradient-text` to `text-foreground` so gradient-text now lives only on the hero "College Program" word. Rewrote copy to "PathOptima · College Program Guidance for Senior High School" and sub-line "Aligned with Philippine SHS tracks and CHED-recognized programs · Decision Support System".
+   148→  * Kept the single hero `motion.div` fade as the only entrance animation; removed all per-card stagger per spec.
+   149→- Rewrote `src/components/shared/auth-page.tsx`:
+   150→  * Deleted both animated blob divs; kept the single `.gradient-bg` page wash.
+   151→  * Logo box: kept `.gradient-primary` (now solid red) but dropped `glow-purple`.
+   152→  * Card: simplified from `glass-strong border-white/40 card-shadow-lg` to `glass-strong card-shadow-lg`.
+   153→  * Heading: kept "Create Your Account" / "Welcome Back"; reworded sub-headings to "Create your account to start your college program guidance." (register) and "Sign in to your PathOptima guidance dashboard." (login).
+   154→  * Submit button: changed `gradient-primary text-white hover:opacity-90 h-11` → `gradient-primary text-white h-11` (lets `.gradient-primary`'s built-in hover handle the darkening).
+   155→  * Toggle link (Sign in / Register): replaced `text-purple-600 dark:text-purple-400` with `text-primary font-medium hover:underline`.
+   156→  * Demo accounts block: removed the `<Sparkles>` icon next to "Try a demo account" (text-only label now); kept the two `variant="outline"` buttons with `.glass`.
+   157→  * Dropped `Sparkles` from the lucide imports.
+   158→  * Preserved all logic untouched: `handleSubmit`, `fillDemo`, form state, `apiFetch`, navigation, toasts, `min-h-screen flex flex-col` root, "Back to home" header, and the `'use client'` directive.
+   159→- Ran `rg -n "purple|violet|indigo|fuchsia|from-blue|from-pink|from-emerald|from-amber|from-cyan|from-rose|from-teal|blur-3xl|animate-pulse-glow|glow-purple|border-purple|text-purple|bg-purple|shadow-purple" src/components/shared/landing-page.tsx src/components/shared/auth-page.tsx` — ZERO matches in both files.
+   160→- Ran `npx tsc --noEmit` project-wide: no errors originate in either of the two edited files (all reported errors are in unrelated files: `download/pathoptima/...`, `examples/websocket/...`, `skills/...`, `src/components/admin/dataset.tsx`).
+   161→- Ran `npx eslint` on both files: clean, no warnings or errors.
+   162→
+   163→Stage Summary:
+   164→- Files edited: `src/components/shared/landing-page.tsx`, `src/components/shared/auth-page.tsx`.
+   165→- Key decisions: (1) `gradient-text` is now used in exactly ONE place — the hero word "College Program"; the footer brand mark was switched to `text-foreground` to enforce this. (2) All per-card entrance animations were removed in favor of a single hero motion fade, per the spec's "one subtle fade" rule. (3) Iconography was unified to a single `bg-primary/10 text-primary` muted square treatment across features, tracks, and stats — no rainbow gradients remain. (4) Lucide imports trimmed: dropped `Brain`, `Bot`, `Sparkles`; added `Layers` (Track-Aligned Recommendations) and `BookOpen` (tracks tiles). (5) Auth button kept on `.gradient-primary` (solid red) with the class's native hover, dropping the redundant `hover:opacity-90`.
+   166→- All functionality (`useRouterStore`, `useAuthStore`, `apiFetch`, `useToast`, `handleSubmit`, `fillDemo`, navigation, demo credentials) is preserved unchanged.
+   167→- No remaining notes or follow-ups; both files pass TypeScript and ESLint and contain zero matches for the slop-class audit pattern.
+   168→
+   169→---
+   170→Task ID: 2-e
+   171→Agent: general-purpose (admin pages refurnish)
+   172→Task: Refurnish all admin/*.tsx pages into the Institutional Academic design language.
+   173→
+   174→Work Log:
+   175→- Read worklog.md in full; confirmed the Institutional Academic design spec, the CHART_COLORS palette, the universal slop-class audit regex, and the `.glass`/`.glass-strong`/`.eyebrow`/`.gradient-primary` utility resolutions in globals.css.
+   176→- Audited all eight admin files with the mandatory `rg -n "purple|violet|indigo|fuchsia|from-blue|...PIE_COLORS..."` pattern; captured concrete occurrences of `PIE_COLORS`, rainbow `bg-gradient-to-br from-...` stat tiles, `text-purple-500` section icons, `border-purple-300/40`, `bg-purple-50/40`, `glow-purple`, `gradient-text`, `gradient-bg opacity-30` overlay, `<Sparkles>` "Administrator Dashboard" badge, hardcoded recharts colors `#8b5cf6`/`#3b82f6`, and the rainbow `ACTION_COLORS` map.
+   177→- dashboard.tsx: Replaced `PIE_COLORS` with `CHART_COLORS` constant and renamed all `Cell fill={PIE_COLORS[...]}` usages to `CHART_COLORS[i % CHART_COLORS.length]`. Stripped the `<Sparkles>` "Administrator Dashboard" badge and replaced it with an `.eyebrow` "Overview" + solid `text-foreground` "System Overview" heading. Welcome card flipped to `.glass-strong border-border` (dropped `gradient-bg opacity-30` overlay). All 8 stat tiles now use the single muted `<div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">` treatment; dropped the per-stat `color` field. Section header icons → `text-primary`. Chart gridlines → `rgba(122,92,68,0.15)`; area/bar strokes → `#95271D` / `#C44521`. ML metric tiles dropped the `text-emerald-600`/`text-blue-600`/`text-purple-600`/`text-pink-600` colors in favor of solid `text-foreground` plus a muted icon tile. Survey analytics bars now use solid `bg-primary` instead of `gradient-primary`. Removed `Sparkles` from the lucide import.
+   178→- programs.tsx: Removed unused `Award` import. Replaced `gradient-primary text-white` "Add Program" / "Save" / "Create" buttons with `bg-primary text-primary-foreground hover:bg-primary/90`. Card grid tiles: dropped the rainbow `gradient-primary` icon square for `bg-primary/10 text-primary`; `trackMatch` badges dropped the `bg-purple-100/60 text-purple-700` purple tint and now use the default secondary variant. Card surface borders → `border-border`.
+   179→- users.tsx: Table card / sticky thead borders → `border-border`. Row hover `hover:bg-purple-50/30 dark:hover:bg-purple-950/10` → `hover:bg-secondary/60`. Avatar fallbacks: `bg-amber-500 text-white` (ADMIN) and `gradient-primary text-white` (STUDENT) → `bg-primary/10 text-primary` and `bg-secondary text-secondary-foreground`. ADMIN role badge: `bg-amber-500 text-white` → `bg-primary/10 text-primary hover:bg-primary/10`. Edit dialog Save button: `gradient-primary text-white` → `bg-primary text-primary-foreground hover:bg-primary/90`.
+   180→- logs.tsx: Rewrote the entire `ACTION_COLORS` map to use only institutional tokens — `bg-primary/10 text-primary` for create/success/retrain/import/generate actions, `bg-secondary text-secondary-foreground` for login/logout/profile/survey/update neutrals, `bg-destructive/10 text-destructive` for delete/clear actions. Fallback badge token also neutralized. Section header and activity-row icons → `text-primary`; activity row icon background → `bg-secondary`; log entry card border → `border-border`.
+   181→- retrain.tsx: Welcome card flipped to `.glass-strong border-border` (dropped `gradient-bg opacity-30` overlay). Removed `glow-purple` on the Cpu hero box; replaced `gradient-primary` box with the muted `bg-primary/10 text-primary` tile. Retraining spinner `border-purple-300/40 border-t-purple-600` → `border-border border-t-primary`. Badge `gradient-primary text-white` → `variant="secondary"`. Metric tiles: dropped `text-emerald-600`/`text-blue-600`/`text-purple-600`/`text-pink-600` per-tile color overrides, replaced the small floating icon with the standard `bg-primary/10 text-primary` muted square, and switched the metric value to `text-foreground`. Feature/label rows: purple `gradient-primary` numbered chip → `bg-primary/10 text-primary`; `Database` icon → `text-primary`. All cards: `glass border-white/30` → `glass border-border`. Confusion matrix: diagonal `bg-emerald-100/60 text-emerald-700` → `bg-primary/20 text-primary font-semibold`; off-diagonal non-zero `bg-rose-100/40` → `bg-primary/5 text-muted-foreground`; zero cells use plain `text-muted-foreground`. Retrain button kept consistent with the file's button treatment (`bg-primary text-primary-foreground hover:bg-primary/90`).
+   182→- students.tsx: Student card surface → `glass border-border`. Avatar fallback `gradient-primary text-white` → `bg-primary/10 text-primary`. Track badge dropped `bg-purple-100/60 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300` and now uses the default secondary variant. Heading "Student Records" got explicit `text-foreground` (it inherits, but added for clarity alongside the name/email fields).
+   183→- reports.tsx: Removed the per-report `color` field from the `REPORTS` constant entirely (was the rainbow `from-violet-500 to-purple-600` etc.). Report tile icon box now uses the unified `bg-primary/10 text-primary` muted square. "Download CSV" outline button dropped its `glass border-purple-300/40` overlay. Footer "Export Format" card: surface → `glass border-border`; icon box `gradient-primary text-white` → `bg-primary/10 text-primary`. Headings got explicit `text-foreground`.
+   184→- dataset.tsx: Template/Clear buttons dropped `glass border-purple-300/40` overlay. Upload card surface → `glass border-border`; section header icon → `text-primary`. "Choose CSV" button `gradient-primary text-white` → `bg-primary text-primary-foreground hover:bg-primary/90`. Replace-mode checkbox `accent-purple-600` → `accent-[#95271D]` to align with the deep-red brand. Table card and sticky thead → `border-border`. Row hover `hover:bg-purple-50/30 dark:hover:bg-purple-950/10` → `hover:bg-secondary/60`. GWA cell got explicit `text-foreground`. Pagination Previous/Next buttons dropped `glass border-purple-300/40`. Distribution card → `glass border-border`; header icon → `text-primary`; the `gradient-text` count was changed to solid `text-foreground` to leave zero `gradient-text` usages in this file.
+   185→- Re-ran the mandatory audit regex across all eight files: zero matches. Also ran a secondary sweep for `Sparkles`, `gradient-text`, `gradient-primary`, `gradient-bg` (the residual-class checks): zero matches across the eight admin files. All `Sparkles` decoration has been eliminated from admin pages and no `gradient-text` usage remains.
+   186→- Ran `npx tsc --noEmit --skipLibCheck` project-wide: the only admin errors reported are pre-existing ones in `dataset.tsx` lines 22/99/105 (`const fileRef = useState<HTMLInputElement>(null);` and its `.current` access) — these were present in the original file and are explicitly out-of-scope per the task's "Do NOT touch state" rule. No TypeScript errors were introduced by the refurnish.
+   187→
+   188→Stage Summary:
+   189→- Files edited: `src/components/admin/dashboard.tsx`, `src/components/admin/programs.tsx`, `src/components/admin/users.tsx`, `src/components/admin/logs.tsx`, `src/components/admin/retrain.tsx`, `src/components/admin/students.tsx`, `src/components/admin/reports.tsx`, `src/components/admin/dataset.tsx` (all eight).
+   190→- Key decisions: (1) Stat-tile / list-avatar iconography is unified to the single `bg-primary/10 text-primary` muted square across every admin page; no rainbow gradients remain. (2) `PIE_COLORS` is gone — replaced everywhere by the spec's `CHART_COLORS` warm palette, with `Cell fill={CHART_COLORS[i % CHART_COLORS.length]}`. (3) Recharts gridlines standardized to `rgba(122,92,68,0.15)`; area/bar strokes standardized to `#95271D` (and `#C44521` for the secondary bar series) so charts read as institutional rather than SaaS-purple. (4) Section-header icons all switched to `text-primary`; the purple `text-purple-500` treatment is gone. (5) Confusion matrix in retrain.tsx uses an intensity scale of `bg-primary/20` (diagonal) → `bg-primary/5` (off-diagonal non-zero) → plain (zero) — no emerald/rose cross-coloring. (6) logs.tsx `ACTION_COLORS` was rewritten to a 3-tier institutional palette (`bg-primary/10 text-primary` for successes/creates, `bg-secondary text-secondary-foreground` for neutrals, `bg-destructive/10 text-destructive` for destructive actions). (7) `<Sparkles>` is fully removed from admin pages (including its lucide import in dashboard.tsx); welcome card now uses the `.eyebrow` "Overview" label. (8) `gradient-text` is no longer used anywhere in admin — even the dataset distribution count is solid `text-foreground`. (9) Buttons are consistent within each file: most use `bg-primary text-primary-foreground hover:bg-primary/90`; outline buttons drop the old `glass border-purple-300/40` overlay and use the default outline variant.
+   191→- All functionality preserved: `apiFetch` calls, `useRouterStore` navigation, `useToast` notifications, dialog/form state, pagination, filters, CSV import/upload, retrain trigger, and all data fetching are unchanged. The only edits were to className values, the chart color constant, the `ACTION_COLORS` map (visual only), and one button label ("Retrain AI" → "Retrain Model") per the per-file guidance.
+   192→- Pre-existing TS errors in `dataset.tsx` (the `fileRef` `useState` typing) are unchanged and out of scope. No new TypeScript errors were introduced by the refurnish.
+   193→
+   194→---
+   195→Task ID: 2-d
+   196→Agent: general-purpose (student secondary pages refurnish)
+   197→Task: Refurnish student/history, notifications, transcript, survey, academic, and profile into the Institutional Academic design language.
+   198→
+   199→Work Log:
+   200→- Read /home/z/my-project/worklog.md in full to absorb the "Institutional Academic" design spec, the "What to REMOVE" list, the muted-icon treatment, the warm chart palette, and the eyebrow/heading/footer rules.
+   201→- Inspected src/app/globals.css to confirm that `.glass`, `.glass-strong`, `.gradient-primary`, `.gradient-text`, `.eyebrow`, `.card-shadow`, and `.topbar-gradient` already resolve to the institutional solid-red / cream / hairline-border tokens (so reusing `.glass border-border` and `bg-primary text-primary-foreground hover:bg-primary/90` is the correct token path).
+   202→- history.tsx: removed the per-recommendation `gradient-primary glow-purple` Brain tile (replaced with muted `bg-primary/10 text-primary` History tile), swapped `glass border-white/30` for `glass border-border`, replaced `text-purple-500` (Target dialog icon) and `text-purple-500` (decision-path numerals) with `text-primary`, replaced `gradient-text` confidence numbers with `text-primary`, replaced `gradient-primary text-white` Download Report button with `bg-primary text-primary-foreground hover:bg-primary/90`, neutralized `text-emerald-600 border-emerald-400` strength tags to plain `variant="outline"`, reworded "Decision Tree Path" → "How this was formed" and the empty-state CTA from "Generate your first recommendation" → "Get your first program recommendation", added a single page-level motion fade plus an `eyebrow` "History" label, removed per-card stagger. Dropped the now-unused `Brain` import and the unused `CardHeader`/`CardTitle` imports.
+   203→- notifications.tsx: replaced `glass border-white/30` empty-state card with `glass border-border`, replaced per-item `glass-strong border-purple-300/40 hover:border-purple-400` (unread) and `glass border-white/20 opacity-70` (read) with the spec's exact tokens — unread `bg-secondary border-border hover:border-primary/40`, read `bg-card border-border opacity-70 hover:opacity-100`. Replaced `gradient-primary glow-purple` unread bell tile with `bg-primary text-primary-foreground` (and `bg-secondary text-muted-foreground` for read), and the `bg-pink-500` unread dot with `bg-primary`. Mark-all-read button border changed to `border-border`. Added eyebrow + heading and wrapped the list in a single page-level motion fade; removed per-item staggered motion.
+   204→- transcript.tsx: dropped the unused `File` import. Replaced the dashed drop zone `border-purple-500 bg-purple-50/50 dark:bg-purple-950/20` (active) and `border-purple-300/40 hover:border-purple-400 hover:bg-purple-50/30 dark:hover:bg-purple-950/10` (idle) with the clean `border-primary bg-secondary` / `border-border bg-secondary/50 hover:bg-secondary` treatment from the spec. Replaced the `gradient-primary glow-purple` UploadCloud hero tile with the muted `bg-primary/10 text-primary` h-11/w-11 treatment, swapped `text-purple-500` card-title icons for `text-primary`, swapped the `border-4 border-purple-200 border-t-purple-600` spinner for `border-border border-t-primary`, replaced `glass border-white/30` cards and the `glass border-white/20` transcript row with `glass border-border` and `bg-card border border-border` respectively, replaced the per-row `gradient-primary` file-type tile with the muted `bg-primary/10 text-primary` treatment, kept the EXTRACTED/PENDING emerald/amber status badge colors since they are functional status indicators (not in the slop audit pattern). Added an eyebrow + heading pair ("Transcript Upload" / "Transcript") and wrapped the page in a single motion fade.
+   205→- survey.tsx: removed the dead rainbow `OPTION_COLORS` map. Replaced `glass-strong border-purple-300/40` with `glass-strong border-border`, swapped `text-purple-500` ClipboardList icon for `text-primary`, replaced the `bg-purple-50/50 dark:bg-purple-950/20` info banner with `bg-secondary`, replaced `text-purple-600 dark:text-purple-400` category headings with `text-primary`, replaced per-question `glass border-white/20` rows with clean `bg-card border border-border` rows, replaced the `gradient-primary text-white hover:opacity-90` submit button and its `border-white/40 border-t-white` spinner with `bg-primary text-primary-foreground hover:bg-primary/90` and `border-primary-foreground/40 border-t-primary-foreground`. Repositioned the heading outside the card (eyebrow "Career Survey" / "Feedback Survey") and kept a single page-level motion fade. Softened the "Submitted" badge from the rainbow emerald/dark-emerald background to a neutral `variant="secondary"` with a quiet emerald check (kept as a functional success indicator).
+   206→- academic.tsx: removed the `color: "from-[#95271D] to-[#B33B2A]"` rainbow gradient field from SUBJECTS and replaced the emoji-on-gradient label tile with a muted `bg-primary/10 text-primary` 2-letter monogram tile (the emojis were the sloppiest visual; a small EN/MA/SC/FI/IC/SP monogram reads as institutional). Replaced `glass border-white/30` cards with `glass border-border`, swapped hardcoded `text-[#95271D]` for `text-primary`, replaced the `glass border-[#95271D]/40 text-[#95271D] hover:bg-[#95271D]/10` Add Subject button with the spec's `bg-primary text-primary-foreground hover:bg-primary/90`. Replaced the `glass border-[#95271D]/30` Get Recommendation and Upload Transcript outline buttons with quiet `border-border` outlines. Replaced the `gradient-primary flex items-center justify-center` transcript-card file tile with the muted `bg-primary/10 text-primary` h-10/w-10 treatment. Replaced the `gradient-primary text-white` Save Grades button (and its white spinner) with `bg-primary text-primary-foreground hover:bg-primary/90` (and a `border-primary-foreground` spinner). Replaced `<Brain>` on Get Recommendation with `<ArrowRight>` (added ArrowRight to imports, dropped Brain and the now-unused BookOpen / CardHeader / CardTitle imports). Wrapped custom subject rows in clean `bg-card border border-border` containers and removed the per-row motion stagger (kept the single page-level motion fade). Reworded the buzzword "Core subjects feed the Decision Tree model directly" to "Core subjects feed your program recommendation directly". Added eyebrow "Academic Record" + heading pair outside the card. Preserved all add/remove/save/validate logic and the apiFetch PUT exactly as-is.
+   207→- profile.tsx: removed the unused `GraduationCap` and `CheckCircle2` imports. Replaced `glass border-white/30` card with `glass border-border`, swapped `text-purple-500` User card-title icon for `text-primary`, replaced the `gradient-primary text-white hover:opacity-90` Save Profile button (and white spinner) with `bg-primary text-primary-foreground hover:bg-primary/90` (and `border-primary-foreground` spinner). Added an eyebrow "Profile" + heading "Student Profile" outside the card and a small muted User avatar block ("Account & Academic Details") above the form to give the page institutional structure. Preserved all field state, the read-only fullname/email inputs, the track/gender Selects, GWA/age/graduation-year Inputs, and the apiFetch PUT behavior unchanged.
+   208→- Ran the mandatory slop-pattern audit: `rg -n "purple|violet|indigo|fuchsia|from-blue|from-pink|from-emerald|from-amber|from-cyan|from-rose|from-teal|8b5cf6|3b82f6|ec4899|10b981|06b6d4|a855f7|f59e0b|shadow-purple|border-purple|text-purple|bg-purple|glow-purple|blur-3xl|animate-pulse-glow"` across all six files → ZERO MATCHES. Also ran a `Sparkles|gradient-text` follow-up audit → ZERO MATCHES (all secondary pages are Sparkles-free and gradient-text-free).
+   209→- Ran `npx tsc --noEmit -p tsconfig.json` and `npx eslint` over the six files: zero TypeScript errors and zero ESLint warnings on the refurnished files. (Pre-existing errors in unrelated files — admin/dataset.tsx, download/pathoptima/, examples/websocket/, skills/ — were left alone as they are out of scope.)
+   210→
+   211→Stage Summary:
+   212→- Files edited: src/components/student/history.tsx, src/components/student/notifications.tsx, src/components/student/transcript.tsx, src/components/student/survey.tsx, src/components/student/academic.tsx, src/components/student/profile.tsx.
+   213→- Key decisions: (1) standardized every secondary page on the same outer skeleton — single page-level `motion.div` fade, `<span className="eyebrow">…</span>` + `<h2 className="text-2xl font-bold text-foreground">…</h2>` + muted subtitle, then `glass border-border card-shadow` cards; (2) used the spec's muted icon treatment (`flex h-{9,10,11} w-{9,10,11} items-center justify-center rounded-lg bg-primary/10 text-primary`) consistently across all list tiles and section avatars; (3) used `bg-primary text-primary-foreground hover:bg-primary/90` for every primary action button and `border-border` for every outline button; (4) read/unread notification states now use the exact spec tokens (`bg-secondary` for unread, `bg-card opacity-70` for read); (5) transcript drop zone uses the spec's exact `border-2 border-dashed border-border bg-secondary/50 hover:bg-secondary` (with `border-primary bg-secondary` on dragOver); (6) in academic.tsx replaced the rainbow emoji tiles with a muted 2-letter monogram tile (more institutional than colorful emoji on red wash); (7) kept functional status colors (emerald CheckCircle for "extracted" success, emerald/amber EXTRACTED/PENDING badges) since they are UX status indicators, not decorative rainbow, and are not in the slop audit pattern; (8) dropped genuinely-unused icon imports (Brain, BookOpen, GraduationCap, CheckCircle2, File) and unused CardHeader/CardTitle imports where the heading was moved outside the card, to keep TypeScript and ESLint clean.
+   214→- Remaining notes: all data-fetching (`apiFetch`), state, handlers, types, form submission, validation, and routing logic is byte-for-byte preserved. No imports beyond genuinely-unused icons/components were changed. No `Sparkles` and no `gradient-text` remain in any of the six secondary pages. Slop audit returns zero matches.
+   215→
+   216→---
+   217→Task ID: 2-c
+   218→Agent: general-purpose (student dashboard + recommendations refurnish)
+   219→Task: Refurnish student/dashboard.tsx and student/recommendations.tsx into the Institutional Academic design language.
+   220→
+   221→Work Log:
+   222→- Read worklog.md design spec in full (palette, "what to remove" list, chart palette constant, icon usage rules).
+   223→- Read dashboard.tsx (281 lines) and recommendations.tsx (1087 lines) end-to-end before editing.
+   224→- Dashboard: dropped `TrendingUp` and `Sparkles` from lucide-react imports (genuinely unused after edits).
+   225→- Dashboard welcome card: removed `.gradient-bg opacity-40` overlay, swapped `.glass-strong border-purple-200/40` -> `.glass-strong border-border`, replaced `<Sparkles>` "Student Dashboard" `<Badge>` with a quiet `.eyebrow` span reading "Overview", kept `gradient-text` on the first name (now solid red per globals.css), switched primary button to `bg-primary text-primary-foreground hover:bg-primary/90` and outline button to `border-border bg-card hover:bg-secondary`.
+   226→- Dashboard stats array: removed per-stat `color` field; replaced per-tile `bg-gradient-to-br ${stat.color}` rainbow icon boxes with a single muted treatment `bg-primary/10 text-primary`.
+   227→- Dashboard loading skeleton and every `.glass border-white/30` card -> `.glass border-border`.
+   228→- Dashboard RadarChart: PolarGrid stroke `rgba(122,92,68,0.18)`, Radar stroke/fill `var(--chart-1)` with `fillOpacity={0.25}`.
+   229→- Dashboard section header icons (Award/BookOpen/Brain/Bell) all switched from `text-purple-500` to `text-primary`.
+   230→- Dashboard recent-rec list items: `bg-secondary/60 border border-border hover:border-primary/30`; mini icon box `bg-primary/10 text-primary`; confidence badge `bg-primary text-primary-foreground`.
+   231→- Dashboard notification items: unread `bg-secondary border-border`, read `bg-card border-border`.
+   232→- Recommendations: added `const CHART_COLORS = ["#95271D", "#C44521", "#E89B3C", "#B98A2E", "#6B4A2B", "#D4A537", "#B33B2A"]` near the top.
+   233→- Recommendations: dropped `Sparkles` and `Users2` from lucide-react imports (both unused after edits).
+   234→- Recommendations downloadReport(): renamed section header `3. AI EXPLANATION - WHY THIS RECOMMENDATION?` -> `3. HOW THIS RECOMMENDATION WAS FORMED`.
+   235→- Recommendations GWA auto-calc display: purple border/bg/gradient-text -> `border-primary/40 bg-primary/5 text-primary`; helper box -> `bg-secondary border-border`.
+   236→- Recommendations generate button: `gradient-primary text-white` -> `bg-primary text-primary-foreground hover:bg-primary/90`; replaced decorative `<Sparkles>` with `<Compass>` (genuinely signals the recommendation action).
+   237→- Recommendations generating-animation circle: `gradient-primary glow-purple` -> `bg-primary text-primary-foreground`; spinner `border-purple-300/40 border-t-purple-600` -> `border-border border-t-primary`.
+   238→- Recommendations hero card: dropped `.gradient-bg opacity-30` overlay and `z-10`; Card border -> `border-border`; Top Recommendation badge -> `bg-primary text-primary-foreground`; hero meta icons -> `text-primary`.
+   239→- Recommendations confidence ring: background stroke `rgba(122,92,68,0.15)`; progress stroke `var(--chart-1)`; removed `<defs>` linearGradient with #8b5cf6/#3b82f6 stops.
+   240→- Recommendations top-5 rank tile: rank #1 uses `bg-primary text-primary-foreground`, others use `bg-secondary text-muted-foreground` (no rainbow).
+   241→- Recommendations section-header renames per spec: "Top 5 Recommended Programs" -> "Top 5 program matches"; "Why This Recommendation?" -> "How this recommendation was formed" (with `<Brain>` replacing `<Sparkles>`); "Decision Tree Path (AI Explainability)" -> "Decision path".
+   242→- Recommendations relevance badge: `border-purple-400 text-purple-600` -> `border-primary/40 text-primary`; High/default switched to neutral foreground/muted tokens.
+   243→- Recommendations career roadmap: timeline line `bg-gradient-to-b from-purple-400 to-transparent` -> `bg-border`; level circles (rainbow gradients) replaced with a single `bg-primary text-primary-foreground` tile.
+   244→- Recommendations salary bars: replaced rainbow `from-emerald-500 to-teal-500` / `from-blue-500 to-indigo-500` / `from-purple-500 to-pink-500` Tailwind classes with `CHART_COLORS[0..2]` applied via inline `style={{ width, backgroundColor }}`.
+   245→- Recommendations industry badges: `glass border-purple-300/30` -> `border-border bg-secondary`.
+   246→- Recommendations core-skills badges: purple tints -> `bg-secondary text-foreground`.
+   247→- Recommendations curriculum hover and number circle: `hover:bg-purple-50/40 dark:hover:bg-purple-950/10` -> `hover:bg-secondary`; `gradient-primary` -> `bg-primary text-primary-foreground`.
+   248→- Recommendations list-item wrappers (certifications, further study, guidelines, careers, CHED quick-facts, CHED subject compliance, CHED program/general guidelines): all `glass border-white/20` -> `border border-border bg-secondary/60`.
+   249→- Recommendations number-circle icons (guidelines, CHED program guidelines, curriculum): `gradient-primary ... text-white` -> `bg-primary text-primary-foreground`.
+   250→- Recommendations career mini icon box: `gradient-primary` -> muted `bg-primary/10 text-primary`.
+
+[showing lines 1-250 of 740; use offset=251 with limit to continue reading]

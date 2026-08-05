@@ -3,19 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Brain, TrendingUp, Award, AlertTriangle, GitBranch, Briefcase, Download, Save,
-  RefreshCw, CheckCircle2, Target, Calculator, Clock, Map, BookOpen, GraduationCap,
-  DollarSign, Building2, Rocket, Lightbulb, Layers, LineChart, ArrowRight, Star,
-  Compass, Wrench, ScrollText, TrendingUp as TrendingIcon,
-  Landmark, FileCheck, ShieldCheck, XCircle, Info, Heart, Sparkles, UserCheck,
+  RefreshCw, Compass, Heart, UserCheck, Download, Save, ScrollText,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Progress } from "@/components/ui/progress";
 import { useRouterStore } from "@/lib/stores/router-store";
 import { apiFetch } from "@/lib/stores/auth-store";
 import { useToast } from "@/hooks/use-toast";
@@ -23,16 +17,14 @@ import { RecommendationResultView } from "@/components/student/recommendation-re
 import { InterestProfileWizard } from "@/components/student/interest-profile-wizard";
 import type { InterestProfile } from "@lib/ml/student-profile";
 
-const CHART_COLORS = ["#95271D", "#C44521", "#E89B3C", "#B98A2E", "#6B4A2B", "#D4A537", "#B33B2A"];
-
 const SUBJECTS = [
-  { key: "english", label: "English" },
-  { key: "math", label: "Mathematics" },
-  { key: "science", label: "Science" },
-  { key: "filipino", label: "Filipino" },
-  { key: "ict", label: "ICT" },
-  { key: "specializedSubjects", label: "Specialized" },
-];
+  { key: "english", label: "English", icon: "EN" },
+  { key: "math", label: "Mathematics", icon: "MA" },
+  { key: "science", label: "Science", icon: "SC" },
+  { key: "filipino", label: "Filipino", icon: "FI" },
+  { key: "ict", label: "ICT", icon: "IC" },
+  { key: "specializedSubjects", label: "Specialized", icon: "SP" },
+] as const;
 
 export function StudentRecommendations() {
   const navigate = useRouterStore((s) => s.navigate);
@@ -359,147 +351,174 @@ on Higher Education policies. For questions, consult your guidance counselor.
     toast({ title: "Comprehensive report downloaded" });
   }
 
-  if (loading) return <div className="h-64 animate-pulse bg-muted/30 rounded-xl" />;
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-24 rounded-lg bg-card border border-border animate-pulse" />
+        <div className="h-[28rem] rounded-lg bg-card border border-border animate-pulse" />
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Input form */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <Card className="glass border-border card-shadow">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Brain className="w-5 h-5 text-primary" /> Generate Recommendation
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleGenerate} className="space-y-5">
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="space-y-2">
-                  <Label>SHS Track</Label>
-                  <Select value={form.track} onValueChange={(v) => setForm({ ...form, track: v })}>
-                    <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="STEM">STEM</SelectItem>
-                      <SelectItem value="ABM">ABM</SelectItem>
-                      <SelectItem value="HUMSS">HUMSS</SelectItem>
-                      <SelectItem value="TVL">TVL</SelectItem>
-                      <SelectItem value="GAS">GAS</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                {SUBJECTS.slice(0, 3).map((s) => (
-                  <div key={s.key} className="space-y-2">
-                    <Label>{s.label}</Label>
-                    <Input type="number" step="0.01" min="60" max="100" placeholder="85-100" value={form[s.key]} onChange={(e) => setForm({ ...form, [s.key]: e.target.value })} />
-                  </div>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                {SUBJECTS.slice(3).map((s) => (
-                  <div key={s.key} className="space-y-2">
-                    <Label>{s.label}</Label>
-                    <Input type="number" step="0.01" min="60" max="100" placeholder="85-100" value={form[s.key]} onChange={(e) => setForm({ ...form, [s.key]: e.target.value })} />
-                  </div>
-                ))}
-                {/* Auto-calculated GWA display */}
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-1">
-                    <Calculator className="w-3 h-3 text-muted-foreground" /> GWA (Auto)
-                  </Label>
-                  <div className={`relative rounded-md border px-3 h-9 flex items-center font-semibold transition-all ${
-                    computedGWA !== null
-                      ? "border-border bg-secondary text-foreground text-base"
-                      : "border-dashed border-muted-foreground/30 text-muted-foreground/50 text-sm"
-                  }`}>
-                    {computedGWA !== null ? computedGWA.toFixed(2) : "—"}
-                  </div>
-                  <p className="text-[10px] text-muted-foreground">Average of all 6 subjects</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-2 text-xs text-muted-foreground bg-secondary rounded-lg p-3 border border-border">
-                <Calculator className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
-                <span>GWA is automatically calculated as the average of your 6 subject grades (English, Math, Science, Filipino, ICT, Specialized). Just enter your grades and the GWA updates instantly.</span>
-              </div>
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-8">
+      {/* Page header */}
+      <header>
+        <span className="eyebrow">Guidance</span>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground mt-1">
+          Recommendations
+        </h2>
+        <p className="text-sm text-muted-foreground mt-1.5 max-w-2xl">
+          Generate a track-aligned college program recommendation. Our methodology blends your SHS subject grades, the CHED 5-stage framework (OBE, PQF, GEC, track-strand mapping, and CMO compliance), and your interest profile into one auditable result.
+        </p>
+        <div className="hairline mt-4" />
+      </header>
 
-              {/* Interest Profile status banner */}
-              <div className={`rounded-xl border p-4 flex items-start gap-3 transition-colors ${
-                hasProfile
-                  ? "border-emerald-500/30 bg-emerald-500/5"
-                  : "border-primary/30 bg-primary/5"
-              }`}>
-                <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                  hasProfile ? "bg-emerald-600 text-white" : "bg-primary text-primary-foreground"
-                }`}>
-                  {hasProfile ? <UserCheck className="w-4 h-4" /> : <Heart className="w-4 h-4" />}
+      {/* Intake worksheet */}
+      <section aria-label="Academic intake worksheet">
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="px-5 py-4 border-b border-border flex items-center gap-2.5">
+            <span className="icon-tile h-8 w-8 rounded-md shrink-0">
+              <ScrollText className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="font-display text-base font-semibold text-foreground leading-tight">Academic Intake Worksheet</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">Confirm your SHS track and subject grades, then request a recommendation.</p>
+            </div>
+          </div>
+
+          <form onSubmit={handleGenerate} className="p-5 space-y-6">
+            {/* SHS Track + Computed GWA row */}
+            <div className="grid sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="track" className="text-xs font-medium text-foreground">SHS Track</Label>
+                <Select value={form.track} onValueChange={(v) => setForm({ ...form, track: v })}>
+                  <SelectTrigger id="track"><SelectValue placeholder="Select track" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="STEM">STEM — Science, Technology, Engineering, Mathematics</SelectItem>
+                    <SelectItem value="ABM">ABM — Accountancy, Business, Management</SelectItem>
+                    <SelectItem value="HUMSS">HUMSS — Humanities and Social Sciences</SelectItem>
+                    <SelectItem value="TVL">TVL — Technical-Vocational Livelihood</SelectItem>
+                    <SelectItem value="GAS">GAS — General Academic Strand</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <span className="text-xs font-medium text-foreground block">Computed GWA</span>
+                <div className="flex items-center justify-between rounded-md border border-border bg-secondary/40 px-4 h-9">
+                  <span className="text-[0.625rem] text-muted-foreground uppercase tracking-wide">Average of 6 subjects</span>
+                  <span className="stat-value text-base leading-none">
+                    {computedGWA !== null ? computedGWA.toFixed(2) : <span className="text-muted-foreground/50">—</span>}
+                  </span>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-semibold">
-                      {hasProfile ? "Interest & Aptitude Profile Complete" : "Complete Your Interest Profile"}
-                    </p>
-                    {hasProfile && profile?.completedAt && (
-                      <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground">
-                        Updated {new Date(profile.completedAt).toLocaleDateString()}
-                      </Badge>
-                    )}
+              </div>
+            </div>
+
+            {/* Subject grades grid */}
+            <div>
+              <span className="eyebrow text-[0.625rem] block mb-3">Subject Grades (60–100)</span>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {SUBJECTS.map((s) => (
+                  <div key={s.key} className="flex items-center gap-3 border border-border rounded-md bg-card px-3 py-2.5">
+                    <span className="icon-tile icon-tile-neutral h-9 w-9 rounded-md text-[0.625rem] font-semibold shrink-0">
+                      {s.icon}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <Label htmlFor={s.key} className="text-xs font-medium text-foreground block cursor-pointer">{s.label}</Label>
+                      <p className="text-[0.625rem] text-muted-foreground">Grade</p>
+                    </div>
+                    <Input
+                      id={s.key}
+                      type="number"
+                      step="0.01"
+                      min="60"
+                      max="100"
+                      placeholder="85–100"
+                      value={form[s.key]}
+                      onChange={(e) => setForm({ ...form, [s.key]: e.target.value })}
+                      className="w-24 text-right"
+                    />
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {hasProfile
-                      ? "Your RIASEC interests, career goals, strengths, and work values will be blended with your academic grades for a more personalized recommendation."
-                      : "A quick 4-step evaluation (RIASEC interests, career goals, strengths, work values) that makes your recommendation more accurate and personalized."}
+                ))}
+              </div>
+            </div>
+
+            {/* Interest Profile status banner */}
+            <div className={`rounded-lg border p-4 flex items-start gap-3 ${
+              hasProfile ? "border-success/30 bg-success/5" : "border-primary/25 bg-primary/5"
+            }`}>
+              <span className={`icon-tile h-9 w-9 rounded-md shrink-0 ${hasProfile ? "icon-tile-success" : ""}`}>
+                {hasProfile ? <UserCheck className="h-4 w-4" /> : <Heart className="h-4 w-4" />}
+              </span>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <p className="font-display text-sm font-semibold text-foreground">
+                    {hasProfile ? "Interest & Aptitude Profile Complete" : "Complete Your Interest Profile"}
                   </p>
-                </div>
-                <Button
-                  type="button"
-                  variant={hasProfile ? "outline" : "default"}
-                  size="sm"
-                  onClick={handleUpdateProfile}
-                  className={
-                    hasProfile
-                      ? "border-emerald-500/40 text-emerald-700 hover:bg-emerald-500/10 shrink-0"
-                      : "bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
-                  }
-                >
-                  {hasProfile ? (
-                    <span className="flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5" /> Update</span>
-                  ) : (
-                    <span className="flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> Start Evaluation</span>
+                  {hasProfile && profile?.completedAt && (
+                    <Badge variant="outline" className="text-[0.625rem] font-normal status-neutral">
+                      Updated {new Date(profile.completedAt).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })}
+                    </Badge>
                   )}
-                </Button>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {hasProfile
+                    ? "Your RIASEC interests, career goals, strengths, and work values will be blended with your academic grades for a more personalized recommendation."
+                    : "A quick 4-step evaluation (RIASEC interests, career goals, strengths, work values) makes your recommendation more accurate and personalized."}
+                </p>
               </div>
-
-              <Button type="submit" disabled={generating} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                {generating ? (
-                  <span className="flex items-center gap-2"><RefreshCw className="w-4 h-4 animate-spin" /> Analyzing with Decision Tree...</span>
+              <Button
+                type="button"
+                variant={hasProfile ? "outline" : "default"}
+                size="sm"
+                onClick={handleUpdateProfile}
+                className={
+                  hasProfile
+                    ? "border-border bg-card hover:bg-secondary shrink-0"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
+                }
+              >
+                {hasProfile ? (
+                  <span className="flex items-center gap-1.5"><RefreshCw className="w-3.5 h-3.5" /> Update</span>
                 ) : (
-                  <span className="flex items-center gap-2"><Compass className="w-4 h-4" /> Generate Recommendation</span>
+                  <span className="flex items-center gap-1.5"><Compass className="w-3.5 h-3.5" /> Start Evaluation</span>
                 )}
               </Button>
-            </form>
-          </CardContent>
-        </Card>
-      </motion.div>
+            </div>
+
+            {/* Submit */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-4 border-t border-border">
+              <Button type="submit" disabled={generating} className="bg-primary text-primary-foreground hover:bg-primary/90">
+                {generating ? (
+                  <span className="flex items-center gap-2"><span className="w-4 h-4 border-2 border-primary-foreground/40 border-t-primary-foreground rounded-full animate-spin" /> Analyzing…</span>
+                ) : (
+                  <span className="flex items-center gap-2"><Compass className="w-4 h-4" /> Get Program Recommendation</span>
+                )}
+              </Button>
+              <p className="text-xs text-muted-foreground sm:self-center">
+                Blends academic grades (60%), CHED framework alignment (40%), and your interest profile.
+              </p>
+            </div>
+          </form>
+        </div>
+      </section>
 
       {/* Generating animation */}
       <AnimatePresence>
         {generating && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <Card className="glass border-border card-shadow">
-              <CardContent className="p-8 text-center">
-                <div className="flex flex-col items-center gap-4">
-                  <div className="relative">
-                    <div className="w-16 h-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-                      <Brain className="w-8 h-8" />
-                    </div>
-                    <div className="absolute inset-0 rounded-full border-4 border-border border-t-primary animate-spin" />
-                  </div>
-                  <div>
-                    <p className="font-medium">Running Decision Tree analysis...</p>
-                    <p className="text-sm text-muted-foreground">Traversing tree nodes and computing confidence scores</p>
-                  </div>
+            <div className="bg-card border border-border rounded-lg p-8 text-center">
+              <div className="flex flex-col items-center gap-4">
+                <div className="relative w-14 h-14">
+                  <div className="absolute inset-0 rounded-full border-4 border-border border-t-primary animate-spin" />
+                  <Compass className="absolute inset-0 m-auto w-5 h-5 text-primary" />
                 </div>
-              </CardContent>
-            </Card>
+                <div>
+                  <p className="font-display font-semibold text-foreground">Running guidance analysis…</p>
+                  <p className="text-sm text-muted-foreground mt-1">Traversing the decision tree and computing confidence scores.</p>
+                </div>
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -507,7 +526,7 @@ on Higher Education policies. For questions, consult your guidance counselor.
       {/* Result */}
       <AnimatePresence>
         {recommendation && !generating && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
             <RecommendationResultView
               recommendation={recommendation}
               actions={
@@ -525,23 +544,17 @@ on Higher Education policies. For questions, consult your guidance counselor.
         )}
       </AnimatePresence>
 
+      {/* Empty state */}
       {!recommendation && !generating && (
-        <Card className="glass border-border card-shadow">
-          <CardContent className="p-10 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
-              <Compass className="w-8 h-8" />
-            </div>
-            <h3 className="text-lg font-semibold mb-2">Ready to find your path?</h3>
-            <p className="text-sm text-muted-foreground max-w-lg mx-auto">
-              Fill in your academic information above, complete the 4-step interest
-              evaluation, and click Generate Recommendation. Our system blends your
-              <strong className="text-foreground"> academic grades</strong>,
-              <strong className="text-foreground"> CHED framework alignment</strong>, and
-              <strong className="text-foreground"> interest &amp; aptitude profile</strong> for
-              a truly personalized college program recommendation.
-            </p>
-          </CardContent>
-        </Card>
+        <div className="bg-card border border-border rounded-lg p-10 text-center">
+          <span className="icon-tile h-12 w-12 rounded-md mx-auto mb-4">
+            <ScrollText className="h-6 w-6" />
+          </span>
+          <h3 className="font-display text-lg font-semibold text-foreground mb-2">Ready to find your path?</h3>
+          <p className="text-sm text-muted-foreground max-w-lg mx-auto">
+            Confirm your SHS track and subject grades above, complete the 4-step interest evaluation, and request your recommendation. The result blends your <span className="font-medium text-foreground">academic record</span>, <span className="font-medium text-foreground">CHED framework alignment</span>, and <span className="font-medium text-foreground">interest profile</span> for a personalized college program match.
+          </p>
+        </div>
       )}
 
       {/* Interest Profile Evaluation Wizard */}
@@ -550,6 +563,6 @@ on Higher Education policies. For questions, consult your guidance counselor.
         onOpenChange={setWizardOpen}
         onComplete={handleProfileComplete}
       />
-    </div>
+    </motion.div>
   );
 }
