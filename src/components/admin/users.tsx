@@ -2,11 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Users, Search, Trash2, Pencil, Shield, GraduationCap, Plus, X } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Search, Trash2, Pencil, Shield, GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -67,39 +65,63 @@ export function AdminUsers() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold">User Management</h2>
-          <p className="text-sm text-muted-foreground">{users.length} users</p>
-        </div>
-        <div className="flex gap-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 w-48" />
+    <div className="space-y-8">
+      {/* Page header */}
+      <section aria-label="User management">
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="border-b border-border bg-secondary/40 px-6 py-2.5 flex items-center justify-between">
+            <span className="eyebrow-strong">Records · System Accounts</span>
+            <span className="text-[0.6875rem] text-muted-foreground tracking-wide hidden sm:block">
+              {users.length} accounts
+            </span>
           </div>
-          <Select value={filterRole} onValueChange={setFilterRole}>
-            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All Roles</SelectItem>
-              <SelectItem value="STUDENT">Students</SelectItem>
-              <SelectItem value="ADMIN">Admins</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="p-6 sm:p-8">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+              <div>
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+                  User Management
+                </h2>
+                <p className="text-sm text-muted-foreground mt-1.5 max-w-2xl">
+                  Manage all system accounts — students, administrators, and staff. Search by name or email, filter by role.
+                </p>
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input placeholder="Search name or email..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 w-56" />
+                </div>
+                <Select value={filterRole} onValueChange={setFilterRole}>
+                  <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">All Roles</SelectItem>
+                    <SelectItem value="STUDENT">Students</SelectItem>
+                    <SelectItem value="ADMIN">Admins</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <Card className="glass border-border card-shadow">
-        <CardContent className="p-0">
+      {/* Users table */}
+      <section aria-label="User directory">
+        <div className="flex items-baseline justify-between mb-3">
+          <div>
+            <span className="eyebrow">Directory</span>
+            <h3 className="font-display text-xl font-semibold tracking-tight text-foreground mt-0.5">All Users</h3>
+          </div>
+        </div>
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
           <div className="max-h-[70vh] overflow-y-auto">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 glass-strong border-b border-border">
+              <thead className="sticky top-0 bg-secondary/80 backdrop-blur border-b border-border">
                 <tr>
-                  <th className="text-left p-4 font-medium">User</th>
-                  <th className="text-left p-4 font-medium hidden sm:table-cell">Role</th>
-                  <th className="text-left p-4 font-medium hidden md:table-cell">Created</th>
-                  <th className="text-left p-4 font-medium hidden lg:table-cell">Activity</th>
-                  <th className="text-right p-4 font-medium">Actions</th>
+                  <th className="text-left p-4 font-medium text-xs uppercase tracking-wide text-muted-foreground">User</th>
+                  <th className="text-left p-4 font-medium text-xs uppercase tracking-wide text-muted-foreground hidden sm:table-cell">Role</th>
+                  <th className="text-left p-4 font-medium text-xs uppercase tracking-wide text-muted-foreground hidden md:table-cell">Created</th>
+                  <th className="text-left p-4 font-medium text-xs uppercase tracking-wide text-muted-foreground hidden lg:table-cell">Activity</th>
+                  <th className="text-right p-4 font-medium text-xs uppercase tracking-wide text-muted-foreground">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -109,38 +131,38 @@ export function AdminUsers() {
                   <tr><td colSpan={5} className="p-10 text-center text-muted-foreground">No users found</td></tr>
                 ) : (
                   users.map((u, i) => (
-                    <motion.tr key={u.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.02 }} className="border-b border-border/40 hover:bg-secondary/60">
+                    <motion.tr key={u.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.02 }} className="border-b border-border/50 last:border-0 hover:bg-secondary/40">
                       <td className="p-4">
                         <div className="flex items-center gap-3">
-                          <Avatar className="w-9 h-9">
-                            <AvatarFallback className={u.role === "ADMIN" ? "bg-primary/10 text-primary" : "bg-secondary text-secondary-foreground"}>
+                          <Avatar className="w-9 h-9 rounded-md">
+                            <AvatarFallback className={u.role === "ADMIN" ? "bg-primary text-primary-foreground rounded-md text-xs font-medium" : "bg-secondary text-secondary-foreground rounded-md text-xs font-medium"}>
                               {u.fullname?.charAt(0)?.toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0">
-                            <div className="font-medium truncate">{u.fullname}</div>
+                            <div className="font-medium text-foreground truncate">{u.fullname}</div>
                             <div className="text-xs text-muted-foreground truncate">{u.email}</div>
                           </div>
                         </div>
                       </td>
                       <td className="p-4 hidden sm:table-cell">
-                        <Badge variant={u.role === "ADMIN" ? "default" : "secondary"} className={u.role === "ADMIN" ? "bg-primary/10 text-primary hover:bg-primary/10" : ""}>
-                          {u.role === "ADMIN" ? <Shield className="w-3 h-3 mr-1" /> : <GraduationCap className="w-3 h-3 mr-1" />}
+                        <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[0.625rem] font-semibold ${u.role === "ADMIN" ? "bg-primary/10 text-primary" : "bg-secondary text-secondary-foreground"}`}>
+                          {u.role === "ADMIN" ? <Shield className="w-3 h-3" /> : <GraduationCap className="w-3 h-3" />}
                           {u.role}
-                        </Badge>
+                        </span>
                       </td>
                       <td className="p-4 hidden md:table-cell text-muted-foreground text-xs">
-                        {new Date(u.createdAt).toLocaleDateString()}
+                        {new Date(u.createdAt).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })}
                       </td>
                       <td className="p-4 hidden lg:table-cell text-xs text-muted-foreground">
                         {u._count.recommendations} recs · {u._count.surveys} surveys
                       </td>
                       <td className="p-4">
                         <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="icon" onClick={() => openEdit(u)}>
+                          <Button variant="ghost" size="icon" onClick={() => openEdit(u)} aria-label="Edit user" className="h-8 w-8">
                             <Pencil className="w-4 h-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" onClick={() => handleDelete(u.id)} className="text-destructive hover:text-destructive">
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(u.id)} className="text-destructive hover:text-destructive h-8 w-8" aria-label="Delete user">
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
@@ -151,13 +173,13 @@ export function AdminUsers() {
               </tbody>
             </table>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="glass-strong">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Edit User</DialogTitle>
+            <DialogTitle className="font-display">Edit User</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">

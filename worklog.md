@@ -1035,3 +1035,39 @@ Stage Summary:
 - Fix: restarted the dev server. The new PrismaClient connects to the current custom.db file. Both demo logins (student + admin) now work via curl AND via the browser (full dashboard navigation with authenticated API calls).
 - No code changes needed — this was purely a stale-connection issue from the dev server running across a `prisma db push`. If this recurs in the future, the fix is simply to restart the dev server.
 - Files changed: none. Worklog only.
+
+---
+Task ID: 13
+Agent: main (Z.ai Code)
+Task: Update all 8 admin pages (Dashboard, Students, Users, Programs, Dataset, Prediction Model, Reports, Activity Logs) to match the student dashboard's institutional university aesthetic. The admin pages were using the old SaaS aesthetic (glass, glass-strong, card-shadow, card-shadow-lg, stat-tile, plain font-bold headings, big bg-primary/10 icon boxes, shadcn CardTitle) while the student pages use the refined institutional aesthetic (bg-card border border-border rounded-lg, eyebrow/eyebrow-strong, font-display, StatCell with dot indicators, header strips with border-b bg-secondary/40, icon-tile, no shadows).
+
+Work Log:
+- Read /home/z/my-project/worklog.md to confirm the approved institutional aesthetic (Task IDs 1-12).
+- Read all 8 admin page components (src/components/admin/*.tsx) and compared against the student dashboard (src/components/student/dashboard.tsx) and DashboardShell (src/components/shared/dashboard-shell.tsx).
+- Identified the aesthetic gap: admin pages used old SaaS classes (glass, glass-strong, card-shadow, card-shadow-lg, stat-tile, hover:card-shadow-lg) and plain font-bold headings, while student pages use bg-card border-border rounded-lg surfaces with eyebrow/eyebrow-strong labels, font-display serif headings, StatCell dot-indicator pattern, and registrar-style header strips (border-b border-border bg-secondary/40).
+- Rewrote all 8 admin pages to match the student aesthetic:
+  1. admin/dashboard.tsx: Registrar-style header strip ("Office of the Registrar & Guidance"), font-display H2 "Guidance Office Overview", dl/dt/dd inline facts, StatCell grid with dot indicators (4-col divide-x), bordered chart sections with px-5 py-4 border-b header strips, ML model metrics in bg-secondary/40 bordered cells.
+  2. admin/students.tsx: Registrar-style header strip, font-display H2 "Student Records", bordered student cards with px-5 py-4 border-b header (avatar + name), bordered key-value rows (Track/GWA), icon-tile accents, no glass/card-shadow.
+  3. admin/users.tsx: Registrar-style header strip, font-display H2 "User Management", bordered table with bg-secondary/80 backdrop-blur sticky header, uppercase tracking-wide th, bordered rows with hover:bg-secondary/40, status pills for roles.
+  4. admin/programs.tsx: Registrar-style header strip, font-display H2 "College Programs", bordered program cards with icon-tile + name in header strip, Matching Tracks section with bg-secondary pills, Briefcase career count with border-t separator.
+  5. admin/dataset.tsx: Registrar-style header strip, font-display H2 "Dataset Manager", bordered upload section, bordered table with sticky header, track distribution as StatCell-style grid (dl divide-x).
+  6. admin/retrain.tsx: Registrar-style header strip, font-display H2 "Machine Learning Model", icon-tile for Cpu icon, metrics as StatCell grid (4-col divide-x with dot indicators + Progress), features/labels in bordered sections with bg-secondary/40 item chips, confusion matrix in bordered table.
+  7. admin/logs.tsx: Registrar-style header strip, font-display H2 "Activity Logs", bordered timeline with divide-y, each log row has icon-tile + action pill + user + timestamp, no nested glass boxes.
+  8. admin/reports.tsx: Registrar-style header strip, font-display H2 "Reports & Exports", bordered report cards with icon-tile + name in header strip, bordered export format note section.
+- Ran `bun run lint` → 100% clean (no errors, no warnings).
+- Browser-verified via Agent Browser (1440x900 desktop viewport, admin login):
+  - Dashboard: "Guidance Office Overview" ✓
+  - Students: "Student Records" ✓
+  - Users: "User Management" + table ✓
+  - Programs: "College Programs" ✓
+  - Dataset: "Dataset Manager" + table ✓
+  - Prediction Model: "Machine Learning Model" ✓
+  - Reports: "Reports & Exports" ✓
+  - Activity Logs: "Activity Logs" ✓
+  - No console errors, no runtime errors.
+  - Screenshots captured for visual confirmation.
+
+Stage Summary:
+- All 8 admin pages now match the student dashboard's institutional university aesthetic. Removed all glass/glass-strong/card-shadow/card-shadow-lg/stat-tile classes. Replaced with bg-card border-border rounded-lg surfaces, eyebrow/eyebrow-strong labels, font-display serif headings, StatCell dot-indicator grids, registrar-style header strips (border-b border-border bg-secondary/40), and icon-tile accents.
+- Files changed (8): src/components/admin/dashboard.tsx, students.tsx, users.tsx, programs.tsx, dataset.tsx, retrain.tsx, logs.tsx, reports.tsx. Lint clean. Browser-verified all 8 pages render correctly with the new aesthetic.
+- The admin and student dashboards now share the same visual language: deep-red primary, cream surface, serif font-display headings, eyebrow labels, hairline borders, no SaaS shadows or glassmorphism.
