@@ -10,6 +10,7 @@ import { useAuthStore } from "@/lib/stores/auth-store";
 import { useTheme } from "next-themes";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { ChatWidget } from "@/components/shared/chat-widget";
 
 export type NavItem = {
   route: Route;
@@ -360,6 +361,9 @@ export function DashboardShell({
           </div>
         </footer>
       </div>
+
+      {/* Floating Guidance Assistant — bottom-right, on every authenticated page */}
+      <ChatWidget />
     </div>
   );
 }

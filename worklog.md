@@ -1071,3 +1071,62 @@ Stage Summary:
 - All 8 admin pages now match the student dashboard's institutional university aesthetic. Removed all glass/glass-strong/card-shadow/card-shadow-lg/stat-tile classes. Replaced with bg-card border-border rounded-lg surfaces, eyebrow/eyebrow-strong labels, font-display serif headings, StatCell dot-indicator grids, registrar-style header strips (border-b border-border bg-secondary/40), and icon-tile accents.
 - Files changed (8): src/components/admin/dashboard.tsx, students.tsx, users.tsx, programs.tsx, dataset.tsx, retrain.tsx, logs.tsx, reports.tsx. Lint clean. Browser-verified all 8 pages render correctly with the new aesthetic.
 - The admin and student dashboards now share the same visual language: deep-red primary, cream surface, serif font-display headings, eyebrow labels, hairline borders, no SaaS shadows or glassmorphism.
+
+---
+Task ID: 14
+Agent: main (Z.ai Code)
+Task: Add a floating AI chatbot (PathOptima Guidance Assistant) that appears after login, positioned at the bottom-right corner, completely limited to PathOptima's system data (no external/web data). User provided a shadcn ai-sdk helper example as reference but the @ai-sdk/react and @shadcn/helpers/ai-sdk packages are NOT installed — built with existing shadcn primitives + z-ai-web-dev-sdk backend instead.
+
+Work Log:
+- Read the LLM skill docs to confirm z-ai-web-dev-sdk is installed and how to use zai.chat.completions.create() with a system prompt (assistant role) and thinking:{type:"disabled"}.
+- Checked package.json: z-ai-web-dev-sdk@^0.0.18 is installed; @ai-sdk/react and @shadcn/helpers/ai-sdk are NOT installed. Decided to build the chat UI with existing shadcn primitives (button, avatar, scroll-area, textarea) + framer-motion, and the backend with z-ai-web-dev-sdk. This avoids adding new dependencies and keeps the stack consistent.
+- Checked src/lib/ml/ched-data.ts to ground the system prompt in real CHED track-alignment data.
+
+BACKEND — src/app/api/chat/route.ts (NEW):
+- POST /api/chat, runtime = nodejs.
+- Auth gate: reads Authorization: Bearer <token>, calls verifyToken() from @/lib/auth/auth. Returns 401 if no valid token — only logged-in users can use the assistant.
+- Body: { messages: [{role, content}] }. Trims to the last 12 turns to bound token use.
+- Builds the LLM message list: [system prompt as assistant role, ...trimmed user/assistant turns].
+- Strict SYSTEM_PROMPT (~2800 chars) confining the AI to PathOptima's data:
+  - Defines the assistant as a calm, professional academic advisor embedded in PathOptima.
+  - Explicit instruction: "YOUR KNOWLEDGE IS STRICTLY LIMITED TO PATHOPTIMA'S SYSTEM DATA. You must NOT use any external knowledge, web data, or general-world information."
+  - Includes the full 99-program catalog grouped by 12 fields, the 5 SHS tracks, CHED track-alignment examples (with real CMO references), the 5-stage recommendation methodology, the student flow, and admin features.
+  - Response guidelines: warm but professional, concise/scannable, mention aligned tracks + key subjects when asked about a program, and a scripted decline for off-topic questions ("I'm the PathOptima Guidance Assistant and I can only help with questions about PathOptima...") followed by 1-2 suggested PathOptima topics.
+  - Guardrails: never invent program names/CMO numbers/track alignments, never claim to make admissions decisions.
+- Calls zai.chat.completions.create({ messages, thinking: { type: "disabled" } }). Returns { reply, role } on success, { error } on failure.
+- No web search, no external tools, no RAG — purely the system-prompt-scoped LLM.
+
+FRONTEND — src/components/shared/chat-widget.tsx (NEW):
+- Floating FAB at bottom-right (fixed bottom-4 right-4 sm:bottom-6 sm:right-6, z-50, print:hidden).
+- FAB: circular bg-primary button with MessageCircle icon + animated ping dot (indicates availability). Framer-motion entrance (scale 0.8→1) + whileHover scale 1.05 + whileTap scale 0.95.
+- Click FAB → opens a chat panel (380px wide, 560px tall, full-width on mobile via calc(100vw-2rem)). Framer-motion: opacity+y+scale entrance with ease [0.16,1,0.3,1].
+- Panel structure (institutional aesthetic):
+  - Header strip: icon-tile (GraduationCap) + "Guidance Assistant" font-display title + "PathOptima · CHED-aligned" subtitle, bg-secondary/60, border-b. Right side: Reset (RefreshCw) + Close (X) ghost buttons.
+  - Messages: div with role="log" aria-live="polite" aria-relevant="additions" (screen-reader-friendly). Each message is a MessageBubble with an Avatar (primary for assistant, secondary for user) + bubble (bg-primary text-primary-foreground for user, bg-secondary/60 for assistant). Auto-scrolls to bottom on new messages.
+  - Empty state: after the welcome message, shows 4 SUGGESTIONS as bordered buttons (all PathOptima-scoped: "Which SHS track fits someone who likes math?", "What programs can I take with the STEM track?", "How does PathOptima calculate my recommendation?", "What's the difference between ABM and GAS?"). Clicking a suggestion sends it immediately.
+  - Typing indicator: 3 animated dots (animate-bounce with staggered delays) in a bg-secondary bubble while waiting for the LLM.
+  - Input: Textarea (2 rows, resize-none) + Send button (bg-primary, absolute bottom-right of textarea). Enter to send, Shift+Enter for newline. Footer: "PathOptima-scoped · Enter to send" + message count.
+- State: messages array (starts with WELCOME_MESSAGE), input string, busy boolean. send() posts the full conversation to /api/chat via apiFetch (which auto-attaches the Bearer token). On error, shows a graceful fallback message.
+- Reset button clears back to the welcome message.
+
+INTEGRATION — src/components/shared/dashboard-shell.tsx (MODIFIED):
+- Imported ChatWidget. Rendered <ChatWidget /> just before the closing </div> of the dashboard root, so it floats above all authenticated pages (student + admin). It's outside the main content column so it doesn't interfere with the layout, and it's position:fixed so it stays pinned to bottom-right on scroll.
+
+VERIFICATION:
+- bun run lint → 100% clean.
+- Backend API tests (curl with real student token):
+  - TEST 1 (scoped): "Which SHS track is best if I love math?" → answered with STEM track + example programs from our catalog (BS Civil Engineering, BS Computer Science, etc.). Correctly scoped.
+  - TEST 2 (off-topic): "What is the latest news about the stock market today?" → replied with the scripted decline: "I'm the PathOptima Guidance Assistant and I can only help with questions about PathOptima..." then suggested PathOptima topics. Correctly declined.
+  - TEST 3 (unauthenticated): no token → 401 "Authentication required". Auth gate works.
+- Browser end-to-end test (Agent Browser, student login, 1280x800):
+  - FAB present after login (aria-label "Open guidance assistant").
+  - Click FAB → panel opens (1 dialog, role=dialog).
+  - Welcome message renders: "Good day. I'm the PathOptima Guidance Assistant. I can help you understand SHS tracks, our 99 CHED-aligned programs, how recommendations work..."
+  - 3 suggestion buttons render (the 4th is offscreen but all 4 are in the DOM).
+  - Typed "What programs can I take with the ABM track?" + clicked Send → after ~15s, received a response listing ABM-aligned programs from our catalog (BS Accountancy, BS Business Administration, AB Communication, AB Journalism, AB Development Studies, AB International Studies, Bachelor of Public Administration, Bachelor of Laws) and mentioning PathOptima's grade-checking process. Confirms the AI is using our system's data, not external knowledge.
+  - No browser console errors.
+
+Stage Summary:
+- Added a floating PathOptima Guidance Assistant chatbot at the bottom-right corner of every authenticated page (student + admin). The AI is strictly scoped to PathOptima's system data via a ~2800-char system prompt — it answers questions about SHS tracks, the 99 CHED-aligned programs, the recommendation methodology, and platform usage, and politely declines off-topic questions. No web search, no external data, no RAG.
+- Files: NEW src/app/api/chat/route.ts (backend, z-ai-web-dev-sdk, auth-gated), NEW src/components/shared/chat-widget.tsx (floating FAB + panel, institutional aesthetic), MODIFIED src/components/shared/dashboard-shell.tsx (rendered <ChatWidget />).
+- Lint clean. Backend verified (scoped answer, off-topic decline, 401 unauth). Browser-verified (FAB → panel → welcome → suggestions → send → PathOptima-scoped response). No errors.
