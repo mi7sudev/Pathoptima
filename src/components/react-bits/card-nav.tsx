@@ -37,6 +37,8 @@ export type CardNavProps = {
   ctaLabel?: string;
   /** Click handler for the CTA button. */
   onCtaClick?: () => void;
+  /** Extra class(es) applied to the <nav> element (e.g. a gradient class). */
+  navClassName?: string;
 };
 
 const CardNav = ({
@@ -45,12 +47,13 @@ const CardNav = ({
   items,
   className = "",
   ease = "power3.out",
-  baseColor = "#fff",
+  baseColor,
   menuColor,
   buttonBgColor,
   buttonTextColor,
   ctaLabel = "Get Started",
   onCtaClick,
+  navClassName = "",
 }: CardNavProps) => {
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -180,12 +183,18 @@ const CardNav = ({
     color: buttonTextColor,
   };
 
+  // Only set an inline backgroundColor when baseColor is provided, so a
+  // gradient class (e.g. topbar-gradient) applied via navClassName can show.
+  const navStyle: CSSProperties = baseColor
+    ? { backgroundColor: baseColor }
+    : {};
+
   return (
     <div className={`card-nav-container ${className}`}>
       <nav
         ref={navRef}
-        className={`card-nav ${isExpanded ? "open" : ""}`}
-        style={{ backgroundColor: baseColor }}
+        className={`card-nav ${isExpanded ? "open" : ""} ${navClassName}`.trim()}
+        style={navStyle}
       >
         <div className="card-nav-top">
           <div
