@@ -911,3 +911,72 @@ Stage Summary:
 - Cleaned up 3 now-unused imports (useState, AnimatePresence, ChevronDown).
 - Skipped Separator (too generic for the cream/gold hero-rule) and Badge (would add unwanted pill to the serif count number) — documented the reasoning.
 - Files changed: src/components/shared/landing-page.tsx only. Lint: 100% clean. Browser-verified: expand/collapse + full keyboard navigation working.
+
+---
+Task ID: 11
+Agent: main
+Task: Redesign the login and register (auth) page to match the university frontpage aesthetic.
+
+Work Log:
+- Read /home/z/my-project/worklog.md to confirm the approved "Institutional Academic" design language (warm cream palette, deep-red #95271D primary, serif font-display headings, eyebrow labels, hairline rules, icon-tile accents, NO glassmorphism, NO SaaS gradients) and the established patterns from Task IDs 6, 8, 9, 10.
+- Read the existing auth-page.tsx (197 lines) in full. Identified the SaaS-style patterns to eliminate:
+  - `gradient-bg` full-page background (SaaS gradient)
+  - `glass-strong card-shadow-lg` Card with glassmorphism
+  - `rounded-2xl gradient-primary` icon tile (too SaaS)
+  - `glass` class on demo buttons (glassmorphism)
+  - Generic centered single-column layout
+  - No institutional eyebrow, no serif heading, no hairline rule
+- Inventoried all functionality to preserve byte-for-byte: apiFetch(`/api/auth/${mode}`) POST, setAuth(token, user), toast (success + destructive), navigate (admin-dashboard vs student-dashboard by role), fillDemo("student"|"admin"), loading state, form state (fullname/email/password), validation (required + minLength=6), isRegister conditional rendering (fullname field + mode toggle link + demo accounts login-only).
+- Read site-header.tsx to confirm the SiteHeader is NOT used on the auth page (the auth page has its own compact back-to-home link) — so no need to compose with SiteHeader.
+- Read scroll-anim.tsx to confirm Reveal, MaskReveal, and LineDraw all support the `immediate` prop (added in Task ID 8) — needed because the auth page content is above-the-fold (no scroll to trigger whileInView).
+- REDESIGN — rewrote auth-page.tsx as a premium split-screen layout:
+
+  LEFT PANEL (deep-red `university-hero`, hidden on mobile, flex on lg+):
+  - Back-to-home link (cream text, ArrowLeft icon)
+  - Eyebrow "Office of Admissions & Guidance" (tracking-[0.18em], cream/gold)
+  - Serif H2 headline via MaskReveal immediate: "Begin your academic guidance journey." (register) / "Welcome back to your guidance portal." (login)
+  - `hero-rule` cream/gold line via LineDraw immediate (draws left-to-right on mount)
+  - Supporting paragraph (cream/85)
+  - Three feature bullets with `bg-[#FFFAF3]/12` icon tiles + FileText/LineChart/ClipboardCheck icons + cream/gold icon color — mirrors the landing page's About-band feature list
+  - Footnote: "Aligned with CHED-recognized programs and DepEd SHS tracks."
+  - All left-panel elements stagger in on mount with the premium quintic ease [0.16, 1, 0.3, 1]
+
+  RIGHT PANEL (cream/white, full-height flex column):
+  - Mobile-only back-to-home header (lg:hidden)
+  - Centered form container (max-w-md)
+  - Reveal immediate wrapper (fades + slides up on mount)
+  - Logo + serif "PathOptima" wordmark (matches site-header)
+  - eyebrow-strong label: "Create Account" / "Sign In"
+  - Serif H1: "Begin your application." / "Access your portal."
+  - Deep-red hairline rule (w-16, bg-primary)
+  - Supporting paragraph
+  - Form fields: h-11 inputs with border-border bg-card, icon prefixes (User/Mail/Lock) in muted-foreground, Label above each
+  - Primary button: gradient-primary h-11 w-full, "Create Account →" / "Sign In →", loading spinner preserved
+  - Mode toggle link: "Already have an account? Sign in" / "Don't have an account? Register"
+  - Demo accounts (login only): border-t pt-6, uppercase tracking label "Try a demo account", 2-col grid of outline buttons (Student Demo / Admin Demo) with border-border bg-card hover:bg-secondary
+  - Footer: border-t, "© 2025 PathOptima · Office of Admissions & Guidance"
+
+  MOBILE (below lg):
+  - Left red panel hidden (lg:hidden / hidden lg:flex)
+  - Right panel takes full width
+  - Mobile-only back-to-home header bar (h-16)
+  - Form remains max-w-md centered with same padding
+
+- PRESERVED byte-for-byte: the apiFetch(`/api/auth/${mode}`) POST with JSON.stringify(form), the setAuth(data.token, data.user), the toast success (title + description), the navigate(data.user.role === "ADMIN" ? "admin-dashboard" : "student-dashboard"), the toast destructive on error, the setLoading(true/false), the fillDemo function (student@pathoptima.edu/student123 and admin@pathoptima.edu/admin123), the form state, the isRegister conditional (fullname field, mode toggle, demo-accounts login-only), the minLength=6 validation, the e.preventDefault().
+- Imports cleaned: removed Card, CardContent (replaced with plain divs), removed GraduationCap and BookOpen (unused). Added: Reveal, MaskReveal, LineDraw from scroll-anim. Kept: motion (for left-panel stagger), useState, all lucide icons actually used.
+- VERIFICATION with agent-browser:
+  - Login page (desktop): VLM confirmed split-screen with deep-red left panel + white form right. Left panel shows "Office of Admissions & Guidance" eyebrow, "Welcome back to your guidance portal." serif headline, cream hero-rule, supporting paragraph, 3 feature bullets with icon tiles. Right panel shows PathOptima logo+wordmark, "Sign In" eyebrow, "Access your portal." serif H1, deep-red hairline, Email + Password fields with icons, "Sign In →" gradient-primary button, "Don't have an account? Register" toggle, Student/Admin Demo buttons. VLM: "strongly matches a premium university aesthetic... deep maroon/red is a classic color associated with prestigious institutions (similar to Harvard or University of Chicago branding)".
+  - Register page (desktop): VLM confirmed split-screen. Left headline "Begin your academic guidance journey." Right form has Full Name, Email, Password fields + "Create Account" button. Accessibility tree verified all fields and button present.
+  - Mobile (390px): VLM confirmed left red panel hidden, only white form visible. Back-to-home link at top. Form fields full-width, properly sized, readable. No horizontal scroll, no overlapping elements.
+  - Functional test: clicked "Student Demo" → credentials filled correctly (student@pathoptima.edu / student123). Clicked "Sign In" → POST /api/auth/login fired. The login failed with a 500 error due to a PRE-EXISTING backend issue ("attempt to write a readonly database" — SQLite permission issue), NOT a UI issue. The UI correctly submitted the form and would display the error toast.
+  - No console errors from the UI. Only non-fatal framer-motion position warning (same as landing page).
+- `bun run lint` → exit 0, zero errors, zero warnings.
+- Dev log: clean compilation (no TypeScript/lint errors). The only error is the pre-existing SQLite readonly database issue on POST /api/auth/login.
+
+Stage Summary:
+- Redesigned the login and register page from a SaaS-style glassmorphism Card into a premium university split-screen layout that matches the frontpage aesthetic.
+- Layout: LEFT = deep-red `university-hero` panel with eyebrow + serif headline (MaskReveal) + cream hero-rule (LineDraw) + supporting paragraph + 3 feature bullets with icon tiles. RIGHT = cream/white form panel with PathOptima logo+wordmark + eyebrow-strong label + serif H1 + deep-red hairline + labeled inputs (h-11, border-border bg-card) + gradient-primary button + mode toggle + demo accounts (login only). Mobile collapses the left panel and shows just the form with a back-to-home header.
+- All animations use the `immediate` prop on Reveal/MaskReveal/LineDraw so they fire on mount (above-the-fold content, no scroll trigger needed). Premium quintic ease [0.16, 1, 0.3, 1] throughout, durations 0.8–1.0s.
+- Eliminated all banned classes: gradient-bg, glass-strong, glass, card-shadow-lg, rounded-2xl gradient-primary icon tile. Replaced with university-hero, bg-card border-border, icon tiles with bg-[#FFFAF3]/12, plain rounded-md.
+- All functionality preserved: apiFetch, setAuth, toast, navigate (role-based), fillDemo, loading state, form state, validation, isRegister conditional rendering.
+- Files changed: src/components/shared/auth-page.tsx only (full rewrite, ~330 lines). Lint: 100% clean. Browser-verified: desktop split-screen + mobile collapsed + form submission all working. The only failure is a pre-existing SQLite readonly database issue on the backend.
