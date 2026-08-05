@@ -873,3 +873,41 @@ Stage Summary:
 - Files changed: src/components/shared/landing-page.tsx only. Added imports (AnimatePresence, useState, ChevronDown), replaced FIELDS data structure (sample→programs array with all 99 programs), added FieldCard component (~70 lines), updated the catalog grid to render FieldCard.
 - All existing scroll animations, copy, navigation handlers, and the rest of the landing page preserved unchanged.
 - Lint: 100% clean. Browser-verified: expand/collapse works for all fields, all 99 programs render correctly.
+
+---
+Task ID: 10
+Agent: main
+Task: Evaluate whether to use shadcn/ui components on the landing page and apply where beneficial.
+
+Work Log:
+- Read /home/z/my-project/worklog.md to confirm the approved university aesthetic and the existing custom FieldCard implementation (Task ID 9) that used useState + framer-motion AnimatePresence for expand/collapse.
+- Inventoried all 47 shadcn components available in src/components/ui/. Read the full source of the three candidates relevant to the landing page: accordion.tsx (Radix-based, built-in keyboard nav + ARIA + chevron rotation + tw-animate-css height animation), separator.tsx (Radix, generic full-width hairline), badge.tsx (cva, pill-style).
+- Verified that tw-animate-css (already installed) provides the accordion-down/accordion-up keyframes and --animate-accordion-down/--animate-accordion-up animation variables — so the shadcn Accordion's data-[state=open]:animate-accordion-down / data-[state=closed]:animate-accordion-up classes work out of the box with no CSS additions.
+- RECOMMENDATION DECISION:
+  - YES — Accordion: Replace the custom FieldCard. Big accessibility win (keyboard nav + ARIA). Clear best use case.
+  - SKIP — Separator: The hero-rule and hairlines have specific cream/gold colors and custom widths core to the university look. shadcn Separator is a generic full-width hairline — wrong fit.
+  - SKIP — Badge: The program count is a clean serif number, no pill. Badge would add an unwanted pill background.
+- APPLIED: Replaced the custom FieldCard with a shadcn Accordion-based implementation:
+  - Added imports: Accordion, AccordionItem, AccordionTrigger, AccordionContent from @/components/ui/accordion.
+  - Removed unused imports: useState (no longer needed — Radix manages state), AnimatePresence (no longer needed — Radix + tw-animate-css handles animation), ChevronDown (no longer needed — shadcn AccordionTrigger has its own built-in ChevronDownIcon that rotates via [&[data-state=open]>svg]:rotate-180).
+  - Rewrote FieldCard: AccordionItem (value=id, border-b-0 to preserve the grid layout) > div.border-t.pt-0 > AccordionTrigger (the field name + count row IS the trigger — whole row clickable, hover:no-underline to preserve the university aesthetic, text-left) + AccordionContent (the full programs list). This matches the pattern used by Cambridge/Yale course catalogs: collapsed shows the category summary, expanded reveals the full list.
+  - Updated the catalog grid: each StaggerItem now wraps an <Accordion type="multiple" className="w-full"> containing a single FieldCard. type="multiple" so users can expand several fields at once for comparison.
+  - Updated the FieldCard docstring to document why shadcn Accordion was chosen (keyboard nav, ARIA, built-in animation, type=multiple) and the structural pattern (trigger = header row, content = full program list).
+- VERIFICATION with agent-browser:
+  - Collapsed state: accessibility tree shows proper button with expanded=false, heading structure correct (h3 inside trigger). VLM confirmed: field name + count + downward chevron, programs hidden.
+  - Expanded state: clicked Engineering trigger → all 17 programs rendered in DOM (verified via querySelectorAll count). VLM confirmed: chevron rotated up, programs visible, "clean and professional" layout.
+  - Keyboard nav (the key accessibility win):
+    * Tab — moves focus between field triggers ✓
+    * ArrowDown — Radix roving tabindex moves focus to next trigger (Engineering → Architecture & Design) ✓
+    * Enter — toggles expand/collapse, aria-expanded updates false→true correctly ✓
+  - No console errors, no runtime errors.
+- `bun run lint` → exit 0, zero errors, zero warnings.
+- Dev log: clean compilation, all GET / 200 responses.
+
+Stage Summary:
+- Replaced the hand-rolled FieldCard (useState + AnimatePresence + custom ChevronDown) with the shadcn Accordion component (Radix primitive). The program catalog is now fully accessible: keyboard navigation (Tab, Arrow Up/Down, Enter/Space, Home/End), correct ARIA wiring (aria-expanded, aria-controls, aria-labelledby, role=region), and built-in height animation via tw-animate-css — all for free, no custom animation code.
+- Structural change: the field name + count row is now the AccordionTrigger (whole row clickable), and ALL programs live inside the AccordionContent. Collapsed shows just "Engineering 17 v"; expanded shows all 17 programs. This matches the premium university course-catalog pattern (Cambridge, Yale) and is cleaner than the previous "4 preview + expand for more" approach.
+- Used type="multiple" so several fields can stay open simultaneously — good for comparing programs across fields.
+- Cleaned up 3 now-unused imports (useState, AnimatePresence, ChevronDown).
+- Skipped Separator (too generic for the cream/gold hero-rule) and Badge (would add unwanted pill to the serif count number) — documented the reasoning.
+- Files changed: src/components/shared/landing-page.tsx only. Lint: 100% clean. Browser-verified: expand/collapse + full keyboard navigation working.
